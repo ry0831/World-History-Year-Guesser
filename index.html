@@ -112,17 +112,33 @@ button:disabled{opacity:.45;cursor:not-allowed}
   const y=pool[Math.floor(Math.random()*pool.length)];
   last=y; return y;
  }
- function setMap(y){
-  const map=$('map');
-  const zoom=$('mapzoom').value;
-  // WorldRewind公式Web Componentを使い、iframeの再読み込みを避けて年代を切り替える。
+ 
+function setMap(y){
+  const map = $('map');
+  const zoom = Number($('mapzoom').value);
+
   map.setAttribute('year', String(y));
   map.setAttribute('lat', '20');
   map.setAttribute('lon', '0');
-  map.setAttribute('zoom', zoom);
+  map.setAttribute('zoom', String(zoom));
   map.setAttribute('timeline', '0');
-  $('fallback').innerHTML=`地図が表示されない場合：<a href="https://worldrewind.com/?y=${encodeURIComponent(y)}&ll=20,0&z=${zoom}" target="_blank" rel="noopener">この年代の地図をWorldRewindで直接開く</a>`;
- }
+
+  if (typeof map.go === 'function') {
+    map.go({
+      year: y,
+      lat: 20,
+      lon: 0,
+      zoom: zoom
+    });
+  }
+
+  $('fallback').innerHTML =
+    `地図が表示されない場合：
+    <a href="https://worldrewind.com/?y=${encodeURIComponent(y)}&ll=20,0&z=${zoom}"
+    target="_blank" rel="noopener">
+    この年代の地図をWorldRewindで直接開く</a>`;
+}
+
  function newQuestion(){
   answer=randomYear(); locked=true;
   $('questionTitle').textContent='この世界地図は何年のもの？';
