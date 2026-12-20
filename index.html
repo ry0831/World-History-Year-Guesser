@@ -14,8 +14,25 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
 h1{font-size:clamp(23px,4vw,34px);margin:0}
 .sub{color:var(--muted);font-size:14px;margin-top:5px}
 .pill{border:1px solid var(--line);border-radius:99px;padding:7px 12px;color:var(--muted);font-size:12px}
-.panel{background:rgba(25,37,54,.94);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 12px 30px #0002}
-.mapwrap{overflow:hidden;border-radius:12px;background:#0b111a;min-height:360px}
+.panel{background:rgba(25,37,54,.94);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 12px 30px #0002}.mapwrap{
+  position:relative;
+  overflow:hidden;
+  border-radius:12px;
+  background:#0b111a;
+  min-height:360px;
+}
+
+.mapwrap::before{
+  content:"";
+  position:absolute;
+  top:0;
+  left:0;
+  width:120px;
+  height:42px;
+  background:#0b111a;
+  z-index:10;
+  pointer-events:none;
+}
 world-rewind{display:block;width:100%;height:min(66vh,620px);min-height:360px;background:#0b111a;border:0}
 .mapcredit{font-size:12px;color:var(--muted);margin-top:9px}
 a{color:var(--accent)}
