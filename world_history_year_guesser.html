@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="https://worldrewind.com/widget.js" defer></script>
+<title>世界史 年代当てゲーム</title>
+<style>
+:root{color-scheme:dark;--bg:#101722;--panel:#192536;--line:#34445a;--text:#edf3fb;--muted:#a9b8ca;--accent:#82b7ff;--good:#83d6a2}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(145deg,#101722,#17283a);color:var(--text);font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+main{max-width:1050px;margin:auto;padding:22px 16px 40px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:clamp(23px,4vw,34px);margin:0}
+.sub{color:var(--muted);font-size:14px;margin-top:5px}
+.pill{border:1px solid var(--line);border-radius:99px;padding:7px 12px;color:var(--muted);font-size:12px}
+.panel{background:rgba(25,37,54,.94);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 12px 30px #0002}
+.mapwrap{overflow:hidden;border-radius:12px;background:#0b111a;min-height:360px}
+world-rewind{display:block;width:100%;height:min(66vh,620px);min-height:360px;background:#0b111a;border:0}
+.mapcredit{font-size:12px;color:var(--muted);margin-top:9px}
+a{color:var(--accent)}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;color:var(--muted);font-size:13px;margin-bottom:7px}
+select,input{width:100%;background:#101a28;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px}
+.answerrow{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:10px;align-items:end;margin-top:12px}
+button{border:0;border-radius:10px;padding:13px 16px;font-size:15px;font-weight:700;cursor:pointer;background:var(--accent);color:#102033}
+button.secondary{background:#293b52;color:var(--text);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.actions button{flex:1;min-width:150px}
+.result{margin-top:14px;border-radius:12px;background:#101a28;border:1px solid var(--line);padding:15px;line-height:1.8}
+.result strong{font-size:22px}
+.hidden{display:none!important}
+.stats{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:12px}
+.note{font-size:12px;color:var(--muted);line-height:1.65}
+@media(max-width:650px){main{padding:15px 11px 30px}.controls{grid-template-columns:1fr}.answerrow{grid-template-columns:1fr 1fr}.answerrow .yearbox{grid-column:1/-1}.mapwrap,world-rewind{min-height:340px}.panel{padding:13px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><h1>世界史 年代当てゲーム</h1><div class="sub">地図を見て、成立している国家・勢力から年代を推定する</div></div>
+ <span class="pill">WORLD HISTORY · YEAR GUESSER</span>
+</header>
+
+<section class="panel">
+ <div class="controls">
+  <div><label for="range">出題範囲</label>
+   <select id="range">
+    <option value="all">全時代（紀元前3000年～西暦2026年）</option>
+    <option value="ancient">古代・中世（紀元前3000年～西暦1495年）</option>
+    <option value="modern">近世・近現代（西暦1500～2026年）</option>
+   </select>
+  </div>
+  <div><label for="mapzoom">地図の初期表示</label>
+   <select id="mapzoom">
+    <option value="1">世界全体</option>
+    <option value="2">やや拡大</option>
+   </select>
+  </div>
+ </div>
+ <div class="actions"><button id="start">問題を出題する</button><button class="secondary" id="next" disabled>次の問題</button></div>
+ <div class="stats"><span>出題数：<b id="count">0</b></span><span>累計得点：<b id="total">0</b></span><span>年代刻み：5年</span></div>
+</section>
+
+<section class="panel">
+ <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px">
+  <b id="questionTitle">「問題を出題する」を押してください</b><span class="pill" id="status">待機中</span>
+ </div>
+ <div class="mapwrap">
+  <world-rewind id="map" year="1914" lat="20" lon="0" zoom="1" timeline="0">
+   <a href="https://worldrewind.com/?y=1914&ll=20,0" target="_blank" rel="noopener">WorldRewindで歴史地図を開く</a>
+  </world-rewind>
+ </div>
+ <div class="mapcredit">地図：<a href="https://worldrewind.com/" target="_blank" rel="noopener">WorldRewind</a>（埋め込み表示）</div>
+</section>
+
+<section class="panel">
+ <b>年代を回答</b>
+ <div class="answerrow">
+  <div><label for="era">紀元</label><select id="era"><option value="AD">西暦</option><option value="BC">紀元前</option></select></div>
+  <div class="yearbox"><label for="year">年（数字）</label><input id="year" type="number" min="1" max="3000" placeholder="例：476"></div>
+  <button id="submit" disabled>回答する</button>
+ </div>
+ <div class="result hidden" id="result" aria-live="polite"></div>
+ <div class="actions"><button class="secondary" id="reveal" disabled>正解を見る</button></div>
+</section>
+
+<p class="note">
+注意：この試作品はWorldRewindの公開Web Componentを利用します。地図の収録年代・表示方法は同サービス側の仕様に依存します。歴史的国境は復元図であり、特に古代・中世の境界は推定を含みます。年代は5年刻みで抽選します。地図が読み込まれない場合は、下のリンクからWorldRewindを直接開いてください。
+</p>
+<div class="note" id="fallback"></div>
+</main>
+<script>
+(() => {
+ const $ = id => document.getElementById(id);
+ let answer = null, count = 0, total = 0, locked = true, last = null;
+ const fmt = y => y < 0 ? `紀元前${Math.abs(y)}年` : `西暦${y}年`;
+ function bounds(){
+  const r=$('range').value;
+  if(r==='ancient') return [-3000,1495];
+  if(r==='modern') return [1500,2026];
+  return [-3000,2026];
+ }
+ function randomYear(){
+  const [lo,hi]=bounds();
+  const vals=[];
+  // Historical-year convention: negative values are labelled BC; year zero is skipped.
+  for(let y=Math.ceil(lo/5)*5;y<=hi;y+=5) if(y!==0) vals.push(y);
+  let pool=vals.filter(v=>v!==last);
+  if(!pool.length) pool=vals;
+  const y=pool[Math.floor(Math.random()*pool.length)];
+  last=y; return y;
+ }
+ function setMap(y){
+  const map=$('map');
+  const zoom=$('mapzoom').value;
+  // WorldRewind公式Web Componentを使い、iframeの再読み込みを避けて年代を切り替える。
+  map.setAttribute('year', String(y));
+  map.setAttribute('lat', '20');
+  map.setAttribute('lon', '0');
+  map.setAttribute('zoom', zoom);
+  map.setAttribute('timeline', '0');
+  $('fallback').innerHTML=`地図が表示されない場合：<a href="https://worldrewind.com/?y=${encodeURIComponent(y)}&ll=20,0&z=${zoom}" target="_blank" rel="noopener">この年代の地図をWorldRewindで直接開く</a>`;
+ }
+ function newQuestion(){
+  answer=randomYear(); locked=true;
+  $('questionTitle').textContent='この世界地図は何年のもの？';
+  $('status').textContent='出題中';
+  $('result').classList.add('hidden');
+  $('result').textContent='';
+  $('year').value='';
+  $('era').value='AD';
+  $('submit').disabled=false;
+  $('reveal').disabled=false;
+  $('next').disabled=true;
+  setMap(answer);
+  count++; $('count').textContent=count;
+ }
+ function parseGuess(){
+  const n=Number($('year').value);
+  if(!Number.isInteger(n)||n<1) return null;
+  return $('era').value==='BC' ? -n : n;
+ }
+ function score(diff){ return Math.max(0,1000-Math.round(diff*2)); }
+ function reveal(guess, scored=true){
+  if(!locked||answer===null)return;
+  locked=false;
+  const diff=Math.abs(guess-answer), pts=score(diff);
+  if(scored){ total+=pts; $('total').textContent=total; }
+  $('result').classList.remove('hidden');
+  $('result').innerHTML=scored
+   ? `正解：<strong>${fmt(answer)}</strong><br>あなたの回答：${fmt(guess)}<br>誤差：${diff.toLocaleString('ja-JP')}年<br>今回の得点：<strong>${pts.toLocaleString('ja-JP')}点</strong>（最高1,000点）`
+   : `正解：<strong>${fmt(answer)}</strong><br>今回は正解を表示しました。採点対象にはなりません。`;
+  $('status').textContent='解答済み';
+  $('submit').disabled=true; $('reveal').disabled=true; $('next').disabled=false;
+ }
+ $('start').addEventListener('click',newQuestion);
+ $('next').addEventListener('click',newQuestion);
+ $('submit').addEventListener('click',()=>{
+  const g=parseGuess();
+  if(g===null){$('year').focus();return;}
+  reveal(g);
+ });
+ $('reveal').addEventListener('click',()=>reveal(answer,false));
+ $('year').addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('submit').disabled)$('submit').click();});
+ $('range').addEventListener('change',()=>{if(answer!==null){$('status').textContent='範囲変更済み・次の問題で反映';}});
+})();
+</script>
+</body>
+</html>
