@@ -1,0 +1,100 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenHistoricalMap 動作テスト</title>
+<style>
+body {
+  margin: 0;
+  padding: 16px;
+  background: #101722;
+  color: #edf3fb;
+  font-family: system-ui, sans-serif;
+}
+h1 { font-size: 22px; }
+p { line-height: 1.6; }
+.controls {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+  margin: 18px 0;
+}
+button {
+  padding: 13px 8px;
+  border: 1px solid #52647a;
+  border-radius: 9px;
+  background: #293b52;
+  color: white;
+  font-size: 15px;
+}
+button:active { background: #426b98; }
+#current {
+  margin: 12px 0;
+  font-weight: bold;
+  color: #82b7ff;
+}
+.map {
+  width: 100%;
+  height: 65vh;
+  min-height: 380px;
+  border: 0;
+  border-radius: 10px;
+  background: #0b111a;
+}
+.note {
+  color: #a9b8ca;
+  font-size: 12px;
+}
+</style>
+</head>
+<body>
+
+<h1>OpenHistoricalMap 動作テスト</h1>
+<p>ボタンを押して、各年代の地図を確認してください。</p>
+
+<div class="controls">
+  <button onclick="changeYear(-3000)">紀元前3000年</button>
+  <button onclick="changeYear(-1000)">紀元前1000年</button>
+  <button onclick="changeYear(-500)">紀元前500年</button>
+  <button onclick="changeYear(1)">西暦1年</button>
+  <button onclick="changeYear(1000)">西暦1000年</button>
+  <button onclick="changeYear(1500)">西暦1500年</button>
+  <button onclick="changeYear(1900)">西暦1900年</button>
+  <button onclick="changeYear(2020)">西暦2020年</button>
+</div>
+
+<div id="current">表示年代：紀元前1000年</div>
+
+<iframe
+  id="historicalMap"
+  class="map"
+  src="https://embed.openhistoricalmap.org/#map=2/20/0&date=-1000&layer=O"
+  title="OpenHistoricalMap">
+</iframe>
+
+<p class="note">
+地図データ：OpenHistoricalMap。
+年代によって収録されている歴史情報の量は異なります。
+</p>
+
+<script>
+function changeYear(year) {
+  const map = document.getElementById('historicalMap');
+
+  const label = year < 0
+    ? '紀元前' + Math.abs(year) + '年'
+    : '西暦' + year + '年';
+
+  document.getElementById('current').textContent =
+    '表示年代：' + label;
+
+  map.src =
+    'https://embed.openhistoricalmap.org/#map=2/20/0&date='
+    + year + '&layer=O';
+}
+</script>
+
+</body>
+</html>
