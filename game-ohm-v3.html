@@ -1,0 +1,723 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>世界史年代当てゲーム v3</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 16px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+  background: #f3f5f8;
+  color: #20242a;
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+h1 {
+  font-size: 24px;
+  margin: 8px 0 18px;
+}
+
+h2 {
+  font-size: 18px;
+  margin: 0 0 12px;
+}
+
+.panel {
+  background: white;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+
+.settings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+select, input, button {
+  font: inherit;
+  border-radius: 8px;
+}
+
+select, input {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #cbd1d9;
+  background: white;
+}
+
+button {
+  padding: 12px 18px;
+  border: none;
+  background: #2458a6;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  background: #aab3c0;
+  cursor: default;
+}
+
+button.secondary {
+  background: #596575;
+}
+
+button.green {
+  background: #26734d;
+}
+
+.map-wrap {
+  width: 100%;
+  height: 430px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #e8edf2;
+}
+
+iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+
+.stat {
+  background: #f0f3f7;
+  padding: 12px 5px;
+  border-radius: 8px;
+}
+
+.stat strong {
+  display: block;
+  font-size: 21px;
+  margin-top: 4px;
+}
+
+.small {
+  font-size: 12px;
+  color: #667080;
+}
+
+.answer-row {
+  display: flex;
+  gap: 8px;
+  align-items: end;
+}
+
+.answer-row > div {
+  flex: 1;
+}
+
+.result {
+  padding: 14px;
+  border-radius: 8px;
+  background: #edf3fa;
+  margin-top: 12px;
+  line-height: 1.7;
+}
+
+.result strong {
+  font-size: 20px;
+}
+
+.hidden {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  body {
+    padding: 10px;
+  }
+
+  .settings {
+    grid-template-columns: 1fr;
+  }
+
+  .map-wrap {
+    height: 360px;
+  }
+
+  .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .answer-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .answer-row button {
+    width: 100%;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>世界史年代当てゲーム v3</h1>
+
+<div class="panel">
+  <h2>出題設定</h2>
+
+  <div class="settings">
+    <div>
+      <label for="region">地域</label>
+      <select id="region">
+        <option value="world">全世界</option>
+        <option value="europe">ヨーロッパ</option>
+        <option value="eastAsia">東アジア</option>
+        <option value="india">インド</option>
+        <option value="westAsia">西アジア</option>
+        <option value="africa">アフリカ</option>
+        <option value="america">南北アメリカ</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="period">年代区分</label>
+      <select id="period"></select>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="stats">
+    <div class="stat">
+      <span class="small">ターム</span>
+      <strong id="term">1</strong>
+    </div>
+    <div class="stat">
+      <span class="small">ターム内の問題</span>
+      <strong id="questionNumber">1 / 5</strong>
+    </div>
+    <div class="stat">
+      <span class="small">累計出題数</span>
+      <strong id="totalQuestions">0</strong>
+    </div>
+    <div class="stat">
+      <span class="small">ターム得点</span>
+      <strong id="termScore">0</strong>
+    </div>
+    <div class="stat">
+      <span class="small">全体得点</span>
+      <strong id="totalScore">0</strong>
+    </div>
+    <div class="stat">
+      <span class="small">回答時間</span>
+      <strong id="timer">0秒</strong>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>歴史地図</h2>
+  <div class="map-wrap">
+    <iframe
+      id="map"
+      title="OpenHistoricalMap"
+      src="https://embed.openhistoricalmap.org/#map=2/20/0&date=1000&layer=O"
+      allowfullscreen>
+    </iframe>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>年代を回答してください</h2>
+
+  <p class="small">
+    紀元前は「-1000」「前1000」「紀元前1000」「B.C.1000」などで回答できます。
+    数字だけの場合は西暦として扱います。
+  </p>
+
+  <div class="answer-row">
+    <div>
+      <label for="answerInput">回答</label>
+      <input
+        id="answerInput"
+        type="text"
+        inputmode="text"
+        placeholder="例：476 / 前1000 / B.C.1000"
+        autocomplete="off">
+    </div>
+    <button id="submitButton">回答する</button>
+  </div>
+
+  <div id="result" class="result hidden"></div>
+
+  <div style="margin-top:12px">
+    <button id="nextButton" class="green hidden">
+      次の問題へ
+    </button>
+  </div>
+</div>
+
+<div class="panel">
+  <p class="small">
+    正確さによる得点：最大1000点。
+    時間加点：最大200点（60秒で0点）。
+  </p>
+  <p class="small">
+    5問終了ごとにターム得点を確定し、次のタームでリセットします。
+    全体得点は累積されます。
+  </p>
+</div>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+/* 地域別の年代区分 */
+
+const periods = {
+  world: [
+    {id:"ancient", name:"古代", min:-3000, max:485},
+    {id:"medieval", name:"中世", min:465, max:1505},
+    {id:"modern", name:"近代", min:1480, max:1955},
+    {id:"contemporary", name:"近現代", min:1765, max:2020},
+    {id:"all", name:"全範囲", min:-3000, max:2020}
+  ],
+
+  europe: [
+    {id:"ancient", name:"古代", min:-3000, max:485},
+    {id:"medieval", name:"中世", min:465, max:1460},
+    {id:"modern", name:"近世・近代", min:1445, max:2020},
+    {id:"all", name:"全範囲", min:-3000, max:2020}
+  ],
+
+  eastAsia: [
+    {id:"tangBefore", name:"唐以前", min:-3000, max:915},
+    {id:"tangAfter", name:"唐以後", min:900, max:2020},
+    {id:"all", name:"全範囲", min:-3000, max:2020}
+  ],
+
+  india: [
+    {id:"preMughal", name:"ムガル帝国以前", min:-3000, max:1535},
+    {id:"postMughal", name:"ムガル帝国以後", min:1515, max:2020},
+    {id:"all", name:"全範囲", min:-3000, max:2020}
+  ],
+
+  westAsia: [
+    {id:"ancient", name:"古代", min:-3000, max:485},
+    {id:"medieval", name:"中世", min:465, max:1460},
+    {id:"modern", name:"近世・近代", min:1445, max:2020},
+    {id:"all", name:"全範囲", min:-3000, max:2020}
+  ],
+
+  africa: [
+    {id:"ancient", name:"古代", min:-3000, max:485},
+    {id:"medieval", name:"中世", min:465, max:1460},
+    {id:"modern", name:"近世・近代", min:1445, max:2020},
+    {id:"all", name:"全範囲", min:-3000, max:2020}
+  ],
+
+  america: [
+    {id:"preColumbian", name:"先コロンブス期", min:-3000, max:1500},
+    {id:"colonial", name:"植民地期", min:1480, max:1785},
+    {id:"independence", name:"独立革命以後", min:1765, max:2020},
+    {id:"all", name:"全範囲", min:-3000, max:2020}
+  ]
+};
+
+/* 地域ごとの地図表示位置 */
+
+const mapViews = {
+  world:    {zoom:2, lat:20, lon:0},
+  europe:   {zoom:3, lat:50, lon:15},
+  eastAsia: {zoom:3, lat:35, lon:110},
+  india:    {zoom:3, lat:22, lon:78},
+  westAsia: {zoom:3, lat:30, lon:45},
+  africa:   {zoom:2, lat:0, lon:20},
+  america:  {zoom:2, lat:10, lon:-80}
+};
+
+/* ゲーム状態 */
+
+let currentYear = null;
+let previousYear = null;
+let startTime = 0;
+let elapsedSeconds = 0;
+let timerInterval = null;
+
+let termNumber = 1;
+let termAnswered = 0;
+let termScore = 0;
+let totalScore = 0;
+let totalAnswered = 0;
+
+let answered = false;
+
+/* 地域に応じて年代区分を変更 */
+
+function updatePeriods() {
+  const region = $("region").value;
+  const list = periods[region];
+
+  $("period").innerHTML = "";
+
+  list.forEach(p => {
+    const option = document.createElement("option");
+    option.value = p.id;
+    option.textContent = p.name;
+    $("period").appendChild(option);
+  });
+
+  updateStats();
+}
+
+/* 現在選択中の年代範囲 */
+
+function getBounds() {
+  const region = $("region").value;
+  const periodId = $("period").value;
+
+  const p = periods[region].find(x => x.id === periodId);
+
+  return [p.min, p.max];
+}
+
+/* 5年刻みでランダムな年を選ぶ */
+
+function randomYear() {
+  const [min, max] = getBounds();
+
+  const first = Math.ceil(min / 5) * 5;
+  const last = Math.floor(max / 5) * 5;
+
+  const candidates = [];
+
+  for (let y = first; y <= last; y += 5) {
+    if (y !== 0 && y !== previousYear) {
+      candidates.push(y);
+    }
+  }
+
+  if (candidates.length === 0) {
+    return null;
+  }
+
+  return candidates[
+    Math.floor(Math.random() * candidates.length)
+  ];
+}
+
+/* 地図の表示を変更 */
+
+function setMap(year) {
+  const region = $("region").value;
+  const view = mapViews[region];
+
+  const url =
+    "https://embed.openhistoricalmap.org/#map=" +
+    view.zoom + "/" +
+    view.lat + "/" +
+    view.lon +
+    "&date=" + encodeURIComponent(year) +
+    "&layer=O";
+
+  $("map").src = url;
+}
+
+/* タイマー開始 */
+
+function startTimer() {
+  clearInterval(timerInterval);
+
+  startTime = Date.now();
+  elapsedSeconds = 0;
+
+  $("timer").textContent = "0秒";
+
+  timerInterval = setInterval(() => {
+    elapsedSeconds = Math.floor(
+      (Date.now() - startTime) / 1000
+    );
+
+    $("timer").textContent = elapsedSeconds + "秒";
+  }, 250);
+}
+
+/* タイマー停止 */
+
+function stopTimer() {
+  clearInterval(timerInterval);
+
+  elapsedSeconds = Math.floor(
+    (Date.now() - startTime) / 1000
+  );
+
+  $("timer").textContent = elapsedSeconds + "秒";
+}
+
+/* 新しい問題 */
+
+function newQuestion() {
+  answered = false;
+
+  currentYear = randomYear();
+
+  if (currentYear === null) {
+    $("result").classList.remove("hidden");
+    $("result").textContent = "この年代範囲では出題できません。";
+    return;
+  }
+
+  previousYear = currentYear;
+
+  setMap(currentYear);
+
+  $("answerInput").value = "";
+  $("answerInput").disabled = false;
+
+  $("submitButton").disabled = false;
+  $("nextButton").classList.add("hidden");
+
+  $("result").classList.add("hidden");
+
+  updateStats();
+  startTimer();
+}
+
+/* 年代入力を数値に変換 */
+
+function parseGuess() {
+  let raw = $("answerInput").value.trim();
+
+  if (!raw) return null;
+
+  // 全角数字を半角に変換
+  raw = raw.replace(/[０-９]/g, c =>
+    String.fromCharCode(c.charCodeAt(0) - 0xFEE0)
+  );
+
+  // 大文字化、空白・ピリオド・コンマを除去
+  raw = raw.toUpperCase()
+    .replace(/[.,]/g, "")
+    .replace(/\s+/g, "");
+
+  let match;
+
+  // -1000
+  if ((match = raw.match(/^-(\d+)$/))) {
+    const n = Number(match[1]);
+    return n > 0 ? -n : null;
+  }
+
+  // 紀元前1000、前1000、BC1000、BCE1000
+  if ((match = raw.match(
+    /^(?:紀元前|前|BCE|BC)(\d+)$/
+  ))) {
+    const n = Number(match[1]);
+    return n > 0 ? -n : null;
+  }
+
+  // 西暦1000、AD1000
+  if ((match = raw.match(
+    /^(?:西暦|AD)(\d+)$/
+  ))) {
+    const n = Number(match[1]);
+    return n > 0 ? n : null;
+  }
+
+  // 数字だけなら西暦として扱う
+  if ((match = raw.match(/^(\d+)$/))) {
+    const n = Number(match[1]);
+    return n > 0 ? n : null;
+  }
+
+  return null;
+}
+
+/* 得点計算 */
+
+function calculateScore(guess, answer, seconds) {
+  const difference = Math.abs(guess - answer);
+
+  // 正確さによる得点：最大1000点
+  const accuracyScore = Math.max(
+    0,
+    1000 - Math.round(difference * 2)
+  );
+
+  // 時間加点：60秒で0点、最大200点
+  const timeBonus = Math.max(
+    0,
+    200 - Math.floor(200 * seconds / 60)
+  );
+
+  return {
+    difference,
+    accuracyScore,
+    timeBonus,
+    total: accuracyScore + timeBonus
+  };
+}
+
+/* 回答処理 */
+
+function submitAnswer() {
+  if (answered) return;
+
+  const guess = parseGuess();
+
+  if (guess === null) {
+    alert(
+      "年代を正しく入力してください。\n" +
+      "例：476、-1000、前1000、B.C.1000"
+    );
+    return;
+  }
+
+  if (guess === 0) {
+    alert("紀元0年は存在しません。");
+    return;
+  }
+
+  stopTimer();
+
+  answered = true;
+
+  const result = calculateScore(
+    guess,
+    currentYear,
+    elapsedSeconds
+  );
+
+  termScore += result.total;
+  totalScore += result.total;
+
+  termAnswered++;
+  totalAnswered++;
+
+  $("answerInput").disabled = true;
+  $("submitButton").disabled = true;
+
+  const correctText = currentYear < 0
+    ? "紀元前" + Math.abs(currentYear) + "年"
+    : "西暦" + currentYear + "年";
+
+  const guessText = guess < 0
+    ? "紀元前" + Math.abs(guess) + "年"
+    : "西暦" + guess + "年";
+
+  let message = "";
+
+  if (termAnswered === 5) {
+    message =
+      "<hr><strong>5問ターム終了！</strong><br>" +
+      "今回のターム得点：" + termScore + "点<br>" +
+      "次の問題から新しいタームになります。";
+  }
+
+  $("result").innerHTML =
+    "あなたの回答：" + guessText + "<br>" +
+    "正解：" + correctText + "<br>" +
+    "年代の誤差：" + result.difference + "年<br>" +
+    "正確さによる得点：" + result.accuracyScore + "点<br>" +
+    "時間加点：" + result.timeBonus + "点<br>" +
+    "<strong>今回の得点：" + result.total + "点</strong>" +
+    message;
+
+  $("result").classList.remove("hidden");
+
+  $("nextButton").textContent =
+    termAnswered === 5
+      ? "次のタームへ"
+      : "次の問題へ";
+
+  $("nextButton").classList.remove("hidden");
+
+  updateStats();
+}
+
+/* 次の問題 */
+
+function nextQuestion() {
+  if (termAnswered === 5) {
+    termNumber++;
+    termAnswered = 0;
+    termScore = 0;
+  }
+
+  newQuestion();
+}
+
+/* 得点・問題数表示 */
+
+function updateStats() {
+  $("term").textContent = termNumber;
+
+  $("questionNumber").textContent =
+    (termAnswered + 1) + " / 5";
+
+  $("totalQuestions").textContent = totalAnswered;
+  $("termScore").textContent = termScore;
+  $("totalScore").textContent = totalScore;
+}
+
+/* イベント設定 */
+
+$("region").addEventListener("change", () => {
+  updatePeriods();
+
+  if (!answered) {
+    newQuestion();
+  } else {
+    newQuestion();
+  }
+});
+
+$("period").addEventListener("change", () => {
+  newQuestion();
+});
+
+$("submitButton").addEventListener("click", submitAnswer);
+
+$("nextButton").addEventListener("click", nextQuestion);
+
+$("answerInput").addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    submitAnswer();
+  }
+});
+
+/* 初期化 */
+
+updatePeriods();
+newQuestion();
+
+</script>
+</body>
+</html>
