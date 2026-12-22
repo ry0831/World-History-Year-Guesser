@@ -211,43 +211,39 @@ iframe {
     </div>
   </div>
 </div>
-
+<div class="panel" style="text-align:center">
+  <button id="startButton" class="green">
+    問題を出題する
+  </button>
+</div>
 <div class="panel">
   <div class="stats">
-    <div class="stat">
-      <span class="small">ターム</span>
-      <strong id="term">1</strong>
-    </div>
-    <div class="stat">
-      <span class="small">ターム内の問題</span>
-      <strong id="questionNumber">1 / 5</strong>
-    </div>
-    <div class="stat">
-      <span class="small">累計出題数</span>
-      <strong id="totalQuestions">0</strong>
-    </div>
-    <div class="stat">
-      <span class="small">ターム得点</span>
-      <strong id="termScore">0</strong>
-    </div>
-    <div class="stat">
-      <span class="small">全体得点</span>
-      <strong id="totalScore">0</strong>
-    </div>
-    <div class="stat">
-      <span class="small">回答時間</span>
-      <strong id="timer">0秒</strong>
-    </div>
+  <div class="stat">
+    <span class="small">ターム</span>
+    <strong id="term">1</strong>
+  </div>
+  <div class="stat">
+    <span class="small">問題数</span>
+    <strong id="questionNumber">0 / 5</strong>
+  </div>
+  <div class="stat">
+    <span class="small">ターム得点</span>
+    <strong id="termScore">0</strong>
+  </div>
+  <div class="stat">
+    <span class="small">回答時間</span>
+    <strong id="timer">0秒</strong>
   </div>
 </div>
+</div>
 
-<div class="panel">
+<div class="panel hidden" id="mapPanel">
   <h2>歴史地図</h2>
   <div class="map-wrap">
     <iframe
       id="map"
       title="OpenHistoricalMap"
-      src="https://embed.openhistoricalmap.org/#map=2/20/0&date=1000&layer=O"
+      src="about:blank"
       allowfullscreen>
     </iframe>
   </div>
@@ -374,7 +370,6 @@ let timerInterval = null;
 let termNumber = 1;
 let termAnswered = 0;
 let termScore = 0;
-let totalScore = 0;
 let totalAnswered = 0;
 
 let answered = false;
@@ -616,7 +611,6 @@ function submitAnswer() {
   );
 
   termScore += result.total;
-  totalScore += result.total;
 
   termAnswered++;
   totalAnswered++;
@@ -682,9 +676,7 @@ function updateStats() {
   $("questionNumber").textContent =
     (termAnswered + 1) + " / 5";
 
-  $("totalQuestions").textContent = totalAnswered;
   $("termScore").textContent = termScore;
-  $("totalScore").textContent = totalScore;
 }
 
 /* イベント設定 */
@@ -692,15 +684,15 @@ function updateStats() {
 $("region").addEventListener("change", () => {
   updatePeriods();
 
-  if (!answered) {
-    newQuestion();
-  } else {
+  if (gameStarted) {
     newQuestion();
   }
 });
 
 $("period").addEventListener("change", () => {
-  newQuestion();
+  if (gameStarted) {
+    newQuestion();
+  }
 });
 
 $("submitButton").addEventListener("click", submitAnswer);
@@ -715,9 +707,20 @@ $("answerInput").addEventListener("keydown", event => {
 
 /* 初期化 */
 
-updatePeriods();
-newQuestion();
+let gameStarted = false;
 
+updatePeriods();
+
+$("startButton").addEventListener("click", () => {
+  if (gameStarted) return;
+
+  gameStarted = true;
+
+  $("startButton").classList.add("hidden");
+  $("mapPanel").classList.remove("hidden");
+
+  newQuestion();
+});
 </script>
 </body>
 </html>
