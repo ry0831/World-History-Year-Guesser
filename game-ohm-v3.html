@@ -429,18 +429,12 @@ function randomYear() {
 }
 
 /* 地図の表示を変更 */
-
 function setMap(year) {
-  const region = $("region").value;
-  const view = mapViews[region];
-
   const url =
-    "https://embed.openhistoricalmap.org/#map=" +
-    view.zoom + "/" +
-    view.lat + "/" +
-    view.lon +
-    "&date=" + encodeURIComponent(year) +
-    "&layer=O";
+    "https://geacron.com/map/atlas/mapal.html" +
+    "?lang=en&z=2&x=0&y=25&nd=0&d=" +
+    "&di=" + encodeURIComponent(year) +
+    "&tm=p&ct=0&ly=yynnnnn";
 
   $("map").src = url;
 }
