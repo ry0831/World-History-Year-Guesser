@@ -1,34 +1,33 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GeaCron Region Test</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GeaCron Region Test</title>
 
-  <style>
-    body {
-      margin: 20px;
-      font-family: sans-serif;
-    }
+<style>
+body {
+  font-family: sans-serif;
+  margin: 16px;
+}
 
-    select, button {
-      padding: 8px;
-      font-size: 16px;
-      margin: 5px;
-    }
+select {
+  padding: 8px;
+  font-size: 16px;
+  margin-bottom: 12px;
+}
 
-    iframe {
-      width: 100%;
-      height: 750px;
-      border: 1px solid #999;
-      margin-top: 15px;
-    }
-  </style>
+iframe {
+  width: 100%;
+  height: 700px;
+  border: 1px solid #aaa;
+}
+</style>
 </head>
 
 <body>
 
-<h1>GeaCron 地域別表示テスト</h1>
+<h2>GeaCron 地域別表示テスト</h2>
 
 <select id="region">
   <option value="world">全世界</option>
@@ -40,11 +39,7 @@
   <option value="america">南北アメリカ</option>
 </select>
 
-<button onclick="changeMap()">地図を変更</button>
-
-<p>表示年代：1066年</p>
-
-<iframe id="mapFrame" title="GeaCron"></iframe>
+<iframe id="map"></iframe>
 
 <script>
 const mapViews = {
@@ -57,7 +52,7 @@ const mapViews = {
   america:  { x: -80, y: 15, z: 3 }
 };
 
-function changeMap() {
+function setMap() {
   const region = document.getElementById("region").value;
   const view = mapViews[region];
 
@@ -71,10 +66,12 @@ function changeMap() {
     "&di=1066" +
     "&tm=p&ct=0&ly=yynnnnn";
 
-  document.getElementById("mapFrame").src = url;
+  document.getElementById("map").src = url;
 }
 
-changeMap();
+document.getElementById("region").addEventListener("change", setMap);
+
+setMap();
 </script>
 
 </body>
