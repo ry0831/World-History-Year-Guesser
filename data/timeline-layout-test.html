@@ -568,47 +568,65 @@ footer {
 
       items.forEach(item => {
 
-        const card = document.createElement("div");
-        card.className = "event";
+  const card = document.createElement("div");
+  card.className = "event";
 
-        if (year === answer) {
-          card.classList.add("answer-year");
-        }
+  if (year === answer) {
+    card.classList.add("answer-year");
+  }
 
-        const main = document.createElement("div");
-        main.className = "event-main";
+  const main = document.createElement("div");
+  main.className = "event-main";
 
-        const name = document.createElement("div");
-        name.className = "event-name";
-        name.textContent = item.name;
+  const name = document.createElement("div");
+  name.className = "event-name";
+  name.textContent = item.name;
 
-        if (year === answer) {
-          const marker = document.createElement("span");
-          marker.className = "target-marker";
-          marker.textContent = "正解年代";
-          name.appendChild(marker);
-        }
+  if (year === answer) {
+    const marker = document.createElement("span");
+    marker.className = "target-marker";
+    marker.textContent = "正解年代";
+    name.appendChild(marker);
+  }
 
-        const tags = document.createElement("div");
-        tags.className = "event-tags";
+  // 通常表示にはイベント名だけを表示
+  main.appendChild(name);
 
-        [item.region, item.category].forEach(value => {
-          main.appendChild(name);
-        const detail = document.createElement("div");
-detail.className = "event-detail";
+  // 詳細欄
+  const detail = document.createElement("div");
+  detail.className = "event-detail";
 
-const detailLabel = document.createElement("div");
-detailLabel.className = "event-detail-label";
-detailLabel.textContent = "詳細";
+  const detailLabel = document.createElement("div");
+  detailLabel.className = "event-detail-label";
+  detailLabel.textContent = "詳細";
 
-const metadata = document.createElement("div");
-metadata.className = "event-tags";
+  // 地域・分野のタグ
+  const metadata = document.createElement("div");
+  metadata.className = "event-tags";
 
-[item.region, item.category].forEach(value => {
-  const tag = document.createElement("span");
-  tag.className = "tag";
-  tag.textContent = value;
-  metadata.appendChild(tag);
+  [item.region, item.category].forEach(value => {
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = value;
+    metadata.appendChild(tag);
+  });
+
+  const description = document.createElement("div");
+  description.textContent = item.description;
+
+  detail.appendChild(detailLabel);
+  detail.appendChild(metadata);
+  detail.appendChild(description);
+
+  // タップで詳細を開閉
+  main.addEventListener("click", () => {
+    card.classList.toggle("open");
+  });
+
+  card.appendChild(main);
+  card.appendChild(detail);
+
+  eventContainer.appendChild(card);
 });
 
 const description = document.createElement("div");
@@ -644,16 +662,6 @@ detail.appendChild(description);
   }
 
   function scrollToAnswer() {
-    const target = document.querySelector(
-      `.year-group[data-year="${answer}"]`
-    );
-
-    if (!target) return;
-
-    const scroll = $("timelineScroll");
-
-    
-function scrollToAnswer() {
   const target = document.querySelector(
     `.year-group[data-year="${answer}"]`
   );
