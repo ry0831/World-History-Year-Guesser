@@ -171,34 +171,35 @@ button:active {
   -webkit-overflow-scrolling: touch;
 }
 
+
 .year-group {
   display: grid;
-  grid-template-columns: 65px 1fr;
-  gap: 8px;
+  grid-template-columns: 58px 1fr;
+  gap: 6px;
   position: relative;
-  margin-bottom: 7px;
+  margin-bottom: 3px;
 }
 
 .year-label {
   color: var(--accent);
   font-weight: 700;
-  font-size: 13px;
-  padding-top: 9px;
+  font-size: 12px;
+  padding-top: 5px;
   text-align: right;
   white-space: nowrap;
 }
 
 .year-events {
   border-left: 2px solid #40546a;
-  padding-left: 9px;
+  padding-left: 7px;
   min-width: 0;
 }
 
 .event {
   background: var(--panel2);
   border: 1px solid #304256;
-  border-radius: 6px;
-  margin-bottom: 5px;
+  border-radius: 5px;
+  margin-bottom: 3px;
   overflow: hidden;
 }
 
@@ -208,22 +209,20 @@ button:active {
 }
 
 .event-main {
-  padding: 8px 9px;
+  padding: 5px 7px;
   cursor: pointer;
 }
 
 .event-name {
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 12px;
+  line-height: 1.4;
   font-weight: 650;
 }
 
 .event-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 4px;
+  display: none;
 }
+
 
 .tag {
   color: #c4d3e3;
@@ -594,18 +593,30 @@ footer {
         tags.className = "event-tags";
 
         [item.region, item.category].forEach(value => {
-          const tag = document.createElement("span");
-          tag.className = "tag";
-          tag.textContent = value;
-          tags.appendChild(tag);
-        });
-
-        main.appendChild(name);
-        main.appendChild(tags);
-
+          main.appendChild(name);
         const detail = document.createElement("div");
-        detail.className = "event-detail";
+detail.className = "event-detail";
 
+const detailLabel = document.createElement("div");
+detailLabel.className = "event-detail-label";
+detailLabel.textContent = "詳細";
+
+const metadata = document.createElement("div");
+metadata.className = "event-tags";
+
+[item.region, item.category].forEach(value => {
+  const tag = document.createElement("span");
+  tag.className = "tag";
+  tag.textContent = value;
+  metadata.appendChild(tag);
+});
+
+const description = document.createElement("div");
+description.textContent = item.description;
+
+detail.appendChild(detailLabel);
+detail.appendChild(metadata);
+detail.appendChild(description);
         const detailLabel = document.createElement("div");
         detailLabel.className = "event-detail-label";
         detailLabel.textContent = "詳細";
@@ -641,7 +652,33 @@ footer {
 
     const scroll = $("timelineScroll");
 
-    const targetTop = target.offsetTop;
+    
+function scrollToAnswer() {
+  const target = document.querySelector(
+    `.year-group[data-year="${answer}"]`
+  );
+
+  if (!target) return;
+
+  const scroll = $("timelineScroll");
+
+  const targetRect = target.getBoundingClientRect();
+  const scrollRect = scroll.getBoundingClientRect();
+
+  const targetTop =
+    targetRect.top - scrollRect.top + scroll.scrollTop;
+
+  const scrollTop =
+    targetTop -
+    scroll.clientHeight / 2 +
+    target.clientHeight / 2;
+
+  scroll.scrollTo({
+    top: Math.max(0, scrollTop),
+    behavior: "smooth"
+  });
+}
+
     const scrollTop = targetTop -
       scroll.clientHeight / 2 +
       target.clientHeight / 2;
