@@ -1,0 +1,689 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>世界史年表 表示試作</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --bg: #101722;
+  --panel: #192433;
+  --panel2: #202e40;
+  --line: #344458;
+  --text: #edf2f7;
+  --muted: #a6b3c3;
+  --accent: #83b8ef;
+  --highlight: #263e58;
+}
+
+body {
+  margin: 0;
+  padding: 14px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont,
+    "Hiragino Sans", "Yu Gothic", sans-serif;
+}
+
+main {
+  max-width: 850px;
+  margin: 0 auto;
+}
+
+header {
+  margin-bottom: 14px;
+}
+
+h1 {
+  font-size: 20px;
+  margin: 0 0 5px;
+}
+
+.subtitle {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+/* 地図領域 */
+
+.map-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 9px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.map-area {
+  height: 300px;
+  border-radius: 8px;
+  background:
+    radial-gradient(ellipse at 50% 45%,
+      #31465b 0%, #1b2a3b 65%, #111b28 100%);
+  border: 1px solid #40536a;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  color: #d3dfeb;
+  gap: 10px;
+}
+
+.map-symbol {
+  font-size: 52px;
+  opacity: .8;
+}
+
+.map-note {
+  font-size: 12px;
+  color: #aebdcd;
+}
+
+.map-status {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 7px;
+}
+
+/* 操作 */
+
+.controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+button {
+  border: 1px solid #52718f;
+  background: #29435e;
+  color: white;
+  padding: 9px 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:active {
+  opacity: .7;
+}
+
+.answer-info {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 9px;
+}
+
+/* 年表 */
+
+.timeline-panel {
+  padding: 0;
+  overflow: hidden;
+}
+
+.timeline-header {
+  padding: 12px;
+  background: var(--panel2);
+  border-bottom: 1px solid var(--line);
+}
+
+.timeline-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.timeline-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.timeline-range {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 5px;
+}
+
+.timeline-scroll {
+  height: 440px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 9px 20px;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+.year-group {
+  display: grid;
+  grid-template-columns: 65px 1fr;
+  gap: 8px;
+  position: relative;
+  margin-bottom: 7px;
+}
+
+.year-label {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 13px;
+  padding-top: 9px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.year-events {
+  border-left: 2px solid #40546a;
+  padding-left: 9px;
+  min-width: 0;
+}
+
+.event {
+  background: var(--panel2);
+  border: 1px solid #304256;
+  border-radius: 6px;
+  margin-bottom: 5px;
+  overflow: hidden;
+}
+
+.event.answer-year {
+  border-color: var(--accent);
+  background: var(--highlight);
+}
+
+.event-main {
+  padding: 8px 9px;
+  cursor: pointer;
+}
+
+.event-name {
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 650;
+}
+
+.event-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.tag {
+  color: #c4d3e3;
+  background: #34475c;
+  border-radius: 3px;
+  font-size: 10px;
+  padding: 2px 5px;
+}
+
+.event-detail {
+  display: none;
+  border-top: 1px solid #40536a;
+  padding: 8px 9px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #d1dbe5;
+}
+
+.event.open .event-detail {
+  display: block;
+}
+
+.event-detail-label {
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+
+.target-marker {
+  display: inline-block;
+  font-size: 10px;
+  color: #d9eaff;
+  background: #41678c;
+  padding: 2px 5px;
+  border-radius: 3px;
+  margin-left: 5px;
+  vertical-align: 1px;
+}
+
+.empty-note {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 20px;
+}
+
+footer {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+  padding: 4px 2px 20px;
+}
+
+@media (max-width: 600px) {
+  body {
+    padding: 9px;
+  }
+
+  h1 {
+    font-size: 18px;
+  }
+
+  .map-area {
+    height: 260px;
+  }
+
+  .timeline-scroll {
+    height: 420px;
+  }
+
+  .year-group {
+    grid-template-columns: 58px 1fr;
+    gap: 6px;
+  }
+
+  .year-label {
+    font-size: 12px;
+  }
+
+  .event-name {
+    font-size: 12px;
+  }
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<header>
+  <h1>世界史年代当てゲーム</h1>
+  <div class="subtitle">
+    年表表示機構 試作版
+  </div>
+</header>
+
+<section class="panel">
+  <div class="map-heading">
+    <span>世界地図</span>
+    <span class="subtitle">回答後も表示</span>
+  </div>
+
+  <div class="map-area" id="mapArea">
+    <div class="map-symbol">🌍</div>
+    <strong>GeaCron 地図表示領域</strong>
+    <div class="map-note">
+      この領域に既存のGeaCron地図を接続します
+    </div>
+  </div>
+
+  <div class="map-status">
+    ※現段階では地図の代わりに仮の表示領域を設置しています。
+  </div>
+</section>
+
+<section class="panel">
+  <div class="answer-info">
+    試験用の正解年代：
+    <strong id="answerYear">1066年</strong>
+  </div>
+
+  <div class="controls">
+    <button id="centerButton">正解年代へ移動</button>
+    <button id="topButton">年表の先頭へ</button>
+    <button id="bottomButton">年表の末尾へ</button>
+  </div>
+</section>
+
+<section class="panel timeline-panel">
+
+  <div class="timeline-header">
+    <div class="timeline-title-row">
+      <div class="timeline-title">通史年表</div>
+      <div class="subtitle">第一階層</div>
+    </div>
+    <div class="timeline-range">
+      正解年代を中心とした前後50年間を初期表示対象とします。
+      上下にスクロールして他の年代も閲覧できます。
+    </div>
+  </div>
+
+  <div class="timeline-scroll" id="timelineScroll">
+    <div id="timelineContent"></div>
+  </div>
+
+</section>
+
+<footer>
+  このページは表示形式の検証用です。
+  出来事はすべて仮のサンプルデータであり、
+  events-v4.csvとは接続していません。
+</footer>
+
+</main>
+
+<script>
+(() => {
+
+  const answer = 1066;
+
+  // 仮データ
+  // 実際のCSV接続時には、この配列をCSV読み込み処理に置き換える。
+
+  const events = [
+    {
+      year: 950,
+      name: "ヨーロッパ各地の政治勢力の変化",
+      region: "ヨーロッパ",
+      category: "政治",
+      description: "表示形式を確認するための仮の項目です。"
+    },
+    {
+      year: 962,
+      name: "神聖ローマ帝国の成立",
+      region: "ヨーロッパ",
+      category: "国家",
+      description: "オットー1世がローマ皇帝として戴冠し、後の神聖ローマ帝国につながる政治体制が形成された。"
+    },
+    {
+      year: 960,
+      name: "宋の成立",
+      region: "東アジア",
+      category: "国家",
+      description: "趙匡胤が宋を建国し、中国の再統一が進められた。"
+    },
+    {
+      year: 969,
+      name: "ファーティマ朝によるエジプト征服",
+      region: "北アフリカ",
+      category: "国家",
+      description: "ファーティマ朝がエジプトを征服し、カイロの建設を進めた。"
+    },
+    {
+      year: 1000,
+      name: "北欧勢力の大西洋進出",
+      region: "ヨーロッパ",
+      category: "交流",
+      description: "北欧の航海者による北大西洋方面への活動が展開した。"
+    },
+    {
+      year: 1000,
+      name: "西アフリカの国家形成",
+      region: "アフリカ",
+      category: "国家",
+      description: "西アフリカでは交易を背景に国家や政治勢力が発展した。"
+    },
+    {
+      year: 1016,
+      name: "デンマーク王によるイングランド支配",
+      region: "ヨーロッパ",
+      category: "政治",
+      description: "クヌートがイングランド王となり、北海周辺の政治情勢に変化が生じた。"
+    },
+    {
+      year: 1038,
+      name: "セルジューク朝の台頭",
+      region: "西アジア",
+      category: "国家",
+      description: "セルジューク朝につながるトルコ系勢力が中央アジア方面で勢力を拡大した。"
+    },
+    {
+      year: 1044,
+      name: "西夏の成立",
+      region: "東アジア",
+      category: "国家",
+      description: "タングートの李元昊が皇帝を称し、西夏を建国した。"
+    },
+    {
+      year: 1054,
+      name: "キリスト教会の東西分裂",
+      region: "ヨーロッパ",
+      category: "宗教",
+      description: "ローマ教会とコンスタンティノープル教会の対立が深まり、東西教会の分裂が決定的となった。"
+    },
+    {
+      year: 1066,
+      name: "ノルマン・コンクエスト",
+      region: "ヨーロッパ",
+      category: "政治",
+      description: "ノルマンディー公ウィリアムがイングランドを征服し、ノルマン朝を成立させた。イングランドの政治・社会構造に大きな変化をもたらした。"
+    },
+    {
+      year: 1066,
+      name: "北宋の政治改革をめぐる動き",
+      region: "東アジア",
+      category: "政治",
+      description: "北宋では財政・行政をめぐる課題が存在し、後の改革につながる時代を迎えていた。"
+    },
+    {
+      year: 1071,
+      name: "マンジケルトの戦い",
+      region: "西アジア",
+      category: "軍事",
+      description: "セルジューク朝がビザンツ帝国軍を破り、小アジアにおけるビザンツ帝国の立場が弱まった。"
+    },
+    {
+      year: 1085,
+      name: "トレドの占領",
+      region: "ヨーロッパ",
+      category: "軍事",
+      description: "カスティリャ王アルフォンソ6世がトレドを占領した。"
+    },
+    {
+      year: 1096,
+      name: "第1回十字軍の開始",
+      region: "ヨーロッパ",
+      category: "軍事",
+      description: "西ヨーロッパの諸侯や騎士が東地中海方面へ遠征した。"
+    },
+    {
+      year: 1100,
+      name: "東アジアの政治情勢",
+      region: "東アジア",
+      category: "政治",
+      description: "中国北部・東部を中心に国家間の関係が変化した。"
+    },
+    {
+      year: 1127,
+      name: "靖康の変",
+      region: "東アジア",
+      category: "政治",
+      description: "金が北宋の都開封を攻略し、北宋が滅亡した。"
+    },
+    {
+      year: 1150,
+      name: "ヨーロッパの王権強化",
+      region: "ヨーロッパ",
+      category: "政治",
+      description: "各地で王権と諸侯の関係が変化し、王権強化の動きが見られた。"
+    },
+    {
+      year: 1200,
+      name: "ユーラシア各地の政治勢力",
+      region: "ユーラシア",
+      category: "国家",
+      description: "表示形式のスクロール検証用の仮項目です。"
+    }
+  ];
+
+  const $ = id => document.getElementById(id);
+
+  function formatYear(year) {
+    if (year < 0) {
+      return "前" + Math.abs(year) + "年";
+    }
+    return year + "年";
+  }
+
+  // 同じ年代の出来事をまとめる
+  function groupEvents(data) {
+    const groups = new Map();
+
+    data.forEach(event => {
+      if (!groups.has(event.year)) {
+        groups.set(event.year, []);
+      }
+      groups.get(event.year).push(event);
+    });
+
+    return [...groups.entries()]
+      .sort((a, b) => a[0] - b[0]);
+  }
+
+  function renderTimeline() {
+    const container = $("timelineContent");
+    container.innerHTML = "";
+
+    const groups = groupEvents(events);
+
+    groups.forEach(([year, items]) => {
+
+      const group = document.createElement("div");
+      group.className = "year-group";
+      group.dataset.year = year;
+
+      const label = document.createElement("div");
+      label.className = "year-label";
+      label.textContent = formatYear(year);
+
+      const eventContainer = document.createElement("div");
+      eventContainer.className = "year-events";
+
+      items.forEach(item => {
+
+        const card = document.createElement("div");
+        card.className = "event";
+
+        if (year === answer) {
+          card.classList.add("answer-year");
+        }
+
+        const main = document.createElement("div");
+        main.className = "event-main";
+
+        const name = document.createElement("div");
+        name.className = "event-name";
+        name.textContent = item.name;
+
+        if (year === answer) {
+          const marker = document.createElement("span");
+          marker.className = "target-marker";
+          marker.textContent = "正解年代";
+          name.appendChild(marker);
+        }
+
+        const tags = document.createElement("div");
+        tags.className = "event-tags";
+
+        [item.region, item.category].forEach(value => {
+          const tag = document.createElement("span");
+          tag.className = "tag";
+          tag.textContent = value;
+          tags.appendChild(tag);
+        });
+
+        main.appendChild(name);
+        main.appendChild(tags);
+
+        const detail = document.createElement("div");
+        detail.className = "event-detail";
+
+        const detailLabel = document.createElement("div");
+        detailLabel.className = "event-detail-label";
+        detailLabel.textContent = "詳細";
+
+        const description = document.createElement("div");
+        description.textContent = item.description;
+
+        detail.appendChild(detailLabel);
+        detail.appendChild(description);
+
+        main.addEventListener("click", () => {
+          card.classList.toggle("open");
+        });
+
+        card.appendChild(main);
+        card.appendChild(detail);
+
+        eventContainer.appendChild(card);
+      });
+
+      group.appendChild(label);
+      group.appendChild(eventContainer);
+      container.appendChild(group);
+    });
+  }
+
+  function scrollToAnswer() {
+    const target = document.querySelector(
+      `.year-group[data-year="${answer}"]`
+    );
+
+    if (!target) return;
+
+    const scroll = $("timelineScroll");
+
+    const targetTop = target.offsetTop;
+    const scrollTop = targetTop -
+      scroll.clientHeight / 2 +
+      target.clientHeight / 2;
+
+    scroll.scrollTo({
+      top: Math.max(0, scrollTop),
+      behavior: "smooth"
+    });
+  }
+
+  $("centerButton").addEventListener(
+    "click",
+    scrollToAnswer
+  );
+
+  $("topButton").addEventListener("click", () => {
+    $("timelineScroll").scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
+  });
+
+  $("bottomButton").addEventListener("click", () => {
+    const scroll = $("timelineScroll");
+
+    scroll.scrollTo({
+      top: scroll.scrollHeight,
+      behavior: "smooth"
+    });
+  });
+
+  $("answerYear").textContent = formatYear(answer);
+
+  renderTimeline();
+
+  // 初期表示時に正解年代付近へ移動
+  window.addEventListener("load", () => {
+    setTimeout(scrollToAnswer, 150);
+  });
+
+})();
+</script>
+
+</body>
+</html>
