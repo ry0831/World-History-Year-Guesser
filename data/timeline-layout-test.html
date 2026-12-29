@@ -379,6 +379,7 @@ footer {
 
 </main>
 
+
 <script>
 (() => {
 
@@ -525,6 +526,7 @@ footer {
 
   const $ = id => document.getElementById(id);
 
+  // 年代表示
   function formatYear(year) {
     if (year < 0) {
       return "前" + Math.abs(year) + "年";
@@ -540,6 +542,7 @@ footer {
       if (!groups.has(event.year)) {
         groups.set(event.year, []);
       }
+
       groups.get(event.year).push(event);
     });
 
@@ -547,6 +550,7 @@ footer {
       .sort((a, b) => a[0] - b[0]);
   }
 
+  // 年表の描画
   function renderTimeline() {
     const container = $("timelineContent");
     container.innerHTML = "";
@@ -568,83 +572,58 @@ footer {
 
       items.forEach(item => {
 
-  const card = document.createElement("div");
-  card.className = "event";
+        const card = document.createElement("div");
+        card.className = "event";
 
-  if (year === answer) {
-    card.classList.add("answer-year");
-  }
+        if (year === answer) {
+          card.classList.add("answer-year");
+        }
 
-  const main = document.createElement("div");
-  main.className = "event-main";
+        // 通常表示
+        const main = document.createElement("div");
+        main.className = "event-main";
 
-  const name = document.createElement("div");
-  name.className = "event-name";
-  name.textContent = item.name;
+        const name = document.createElement("div");
+        name.className = "event-name";
+        name.textContent = item.name;
 
-  if (year === answer) {
-    const marker = document.createElement("span");
-    marker.className = "target-marker";
-    marker.textContent = "正解年代";
-    name.appendChild(marker);
-  }
+        // 正解年代の表示
+        if (year === answer) {
+          const marker = document.createElement("span");
+          marker.className = "target-marker";
+          marker.textContent = "正解年代";
+          name.appendChild(marker);
+        }
 
-  // 通常表示にはイベント名だけを表示
-  main.appendChild(name);
+        main.appendChild(name);
 
-  // 詳細欄
-  const detail = document.createElement("div");
-  detail.className = "event-detail";
+        // 詳細欄
+        const detail = document.createElement("div");
+        detail.className = "event-detail";
 
-  const detailLabel = document.createElement("div");
-  detailLabel.className = "event-detail-label";
-  detailLabel.textContent = "詳細";
-
-  // 地域・分野のタグ
-  const metadata = document.createElement("div");
-  metadata.className = "event-tags";
-
-  [item.region, item.category].forEach(value => {
-    const tag = document.createElement("span");
-    tag.className = "tag";
-    tag.textContent = value;
-    metadata.appendChild(tag);
-  });
-
-  const description = document.createElement("div");
-  description.textContent = item.description;
-
-  detail.appendChild(detailLabel);
-  detail.appendChild(metadata);
-  detail.appendChild(description);
-
-  // タップで詳細を開閉
-  main.addEventListener("click", () => {
-    card.classList.toggle("open");
-  });
-
-  card.appendChild(main);
-  card.appendChild(detail);
-
-  eventContainer.appendChild(card);
-});
-
-const description = document.createElement("div");
-description.textContent = item.description;
-
-detail.appendChild(detailLabel);
-detail.appendChild(metadata);
-detail.appendChild(description);
         const detailLabel = document.createElement("div");
         detailLabel.className = "event-detail-label";
         detailLabel.textContent = "詳細";
+
+        // 地域・分野タグ
+        const metadata = document.createElement("div");
+        metadata.className = "event-tags";
+
+        [item.region, item.category].forEach(value => {
+          const tag = document.createElement("span");
+          tag.className = "tag";
+          tag.textContent = value;
+          metadata.appendChild(tag);
+        });
 
         const description = document.createElement("div");
         description.textContent = item.description;
 
         detail.appendChild(detailLabel);
+        detail.appendChild(metadata);
         detail.appendChild(description);
 
+        // タップで詳細を開閉
         main.addEventListener("click", () => {
           card.classList.toggle("open");
         });
@@ -657,37 +636,29 @@ detail.appendChild(description);
 
       group.appendChild(label);
       group.appendChild(eventContainer);
+
       container.appendChild(group);
     });
   }
 
+  // 正解年代へ移動
   function scrollToAnswer() {
-  const target = document.querySelector(
-    `.year-group[data-year="${answer}"]`
-  );
+    const target = document.querySelector(
+      `.year-group[data-year="${answer}"]`
+    );
 
-  if (!target) return;
+    if (!target) return;
 
-  const scroll = $("timelineScroll");
+    const scroll = $("timelineScroll");
 
-  const targetRect = target.getBoundingClientRect();
-  const scrollRect = scroll.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const scrollRect = scroll.getBoundingClientRect();
 
-  const targetTop =
-    targetRect.top - scrollRect.top + scroll.scrollTop;
+    const targetTop =
+      targetRect.top - scrollRect.top + scroll.scrollTop;
 
-  const scrollTop =
-    targetTop -
-    scroll.clientHeight / 2 +
-    target.clientHeight / 2;
-
-  scroll.scrollTo({
-    top: Math.max(0, scrollTop),
-    behavior: "smooth"
-  });
-}
-
-    const scrollTop = targetTop -
+    const scrollTop =
+      targetTop -
       scroll.clientHeight / 2 +
       target.clientHeight / 2;
 
@@ -697,11 +668,13 @@ detail.appendChild(description);
     });
   }
 
+  // 正解年代へ移動するボタン
   $("centerButton").addEventListener(
     "click",
     scrollToAnswer
   );
 
+  // 年表の先頭へ
   $("topButton").addEventListener("click", () => {
     $("timelineScroll").scrollTo({
       top: 0,
@@ -709,6 +682,7 @@ detail.appendChild(description);
     });
   });
 
+  // 年表の末尾へ
   $("bottomButton").addEventListener("click", () => {
     const scroll = $("timelineScroll");
 
@@ -718,13 +692,17 @@ detail.appendChild(description);
     });
   });
 
+  // 正解年代の表示
   $("answerYear").textContent = formatYear(answer);
 
+  // 年表を描画
   renderTimeline();
 
   // 初期表示時に正解年代付近へ移動
   window.addEventListener("load", () => {
-    setTimeout(scrollToAnswer, 150);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(scrollToAnswer);
+    });
   });
 
 })();
