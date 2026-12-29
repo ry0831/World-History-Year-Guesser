@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>世界史年表 CSV読込テスト</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --bg: #101722;
+    --panel: #192433;
+    --panel-soft: #202e40;
+    --line: #344357;
+    --text: #edf2f8;
+    --muted: #aab7c7;
+    --accent: #8eb8e8;
+    --answer: #f1c76c;
+    --danger: #ff9b9b;
+  }
+  body {
+    margin: 0;
+    padding: 16px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    line-height: 1.55;
+  }
+  .page { width: 100%; max-width: 1100px; margin: 0 auto; }
+  h1 { margin: 0 0 12px; font-size: 22px; }
+  .map-placeholder {
+    min-height: 150px;
+    display: grid;
+    place-items: center;
+    padding: 18px;
+    margin-bottom: 14px;
+    border: 1px dashed #52647b;
+    border-radius: 12px;
+    background: #172231;
+    color: var(--muted);
+    text-align: center;
+  }
+  .map-placeholder strong { display: block; color: var(--text); font-size: 17px; }
+  .controls {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .control { display: flex; flex-direction: column; gap: 4px; }
+  .control label { color: var(--muted); font-size: 12px; }
+  input {
+    width: 118px;
+    min-height: 39px;
+    padding: 7px 9px;
+    color: var(--text);
+    background: #101722;
+    border: 1px solid #52647b;
+    border-radius: 7px;
+    font: inherit;
+  }
+  button {
+    min-height: 38px;
+    padding: 7px 12px;
+    color: var(--text);
+    background: #2a3b50;
+    border: 1px solid #52647b;
+    border-radius: 7px;
+    font: inherit;
+    cursor: pointer;
+  }
+  button:hover { background: #354b64; }
+  button:focus-visible, input:focus-visible, a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .status {
+    min-height: 36px;
+    padding: 9px 2px 6px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .status.error { color: var(--danger); }
+  .timeline-shell {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel);
+  }
+  .timeline-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .scroll-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+  .scroll-buttons button { min-height: 32px; padding: 4px 9px; font-size: 12px; }
+  #timelineScroll {
+    height: min(65vh, 680px);
+    min-height: 360px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-behavior: smooth;
+    padding: 5px 14px 18px;
+  }
+  .year-group {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px 0 7px;
+    border-bottom: 1px solid #2c394b;
+    scroll-margin: 45% 0;
+  }
+  .year-label {
+    padding-top: 5px;
+    color: var(--accent);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .year-group.answer-year .year-label { color: var(--answer); }
+  .year-events { min-width: 0; }
+  .event { border-bottom: 1px solid rgba(130,150,175,.14); }
+  .event:last-child { border-bottom: 0; }
+  .event-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+    padding: 5px 0;
+  }
+  .event-id {
+    flex: 0 0 auto;
+    padding-top: 2px;
+    color: #8797aa;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+  .event-name {
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
+    color: var(--text);
+  }
+  .answer-year .event-name { color: #ffe0a0; }
+  .answer-marker {
+    display: inline-block;
+    margin-left: 7px;
+    padding: 1px 5px;
+    border: 1px solid rgba(241,199,108,.65);
+    border-radius: 4px;
+    color: var(--answer);
+    font-size: 10px;
+    vertical-align: 2px;
+  }
+  .toggle-button {
+    flex: 0 0 auto;
+    min-height: 27px;
+    min-width: 30px;
+    padding: 1px 6px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .toggle-button:hover { background: rgba(255,255,255,.07); }
+  .event-detail {
+    display: none;
+    margin: 0 0 9px 0;
+    padding: 9px 11px;
+    border-left: 2px solid #536b88;
+    background: rgba(10,18,29,.38);
+    color: #d5deea;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .event.open .event-detail { display: block; }
+  .detail-description { margin-bottom: 8px; white-space: pre-wrap; }
+  .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 5px 14px; }
+  .detail-item { min-width: 0; }
+  .detail-label { color: #91a2b7; font-size: 11px; }
+  .detail-value { white-space: pre-wrap; }
+  .detail-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  a { color: #9fcaff; text-decoration: underline; text-underline-offset: 2px; }
+  .empty { padding: 30px 10px; color: var(--muted); text-align: center; }
+  @media (max-width: 600px) {
+    body { padding: 10px; }
+    h1 { font-size: 19px; }
+    .map-placeholder { min-height: 115px; }
+    .controls { align-items: end; }
+    .control { flex: 1 1 105px; }
+    input { width: 100%; }
+    .year-group { grid-template-columns: 72px minmax(0,1fr); gap: 8px; }
+    .event-row { gap: 5px; }
+    .event-id { font-size: 10px; }
+    .detail-grid { grid-template-columns: 1fr; }
+    #timelineScroll { min-height: 330px; height: 65vh; }
+    .timeline-heading { align-items: flex-start; flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>世界史年表 CSV読込テスト</h1>
+
+  <section class="map-placeholder" aria-label="地図エリア">
+    <div>
+      <strong>地図表示エリア</strong>
+      <span>現在は配置確認用の仮表示です。GeaCron地図はまだ接続していません。</span>
+    </div>
+  </section>
+
+  <section class="controls" aria-label="年表表示設定">
+    <div class="control">
+      <label for="answerInput">正解年代（西暦・紀元前は負数）</label>
+      <input id="answerInput" type="number" value="1066" step="1">
+    </div>
+    <div class="control">
+      <label for="rangeInput">表示範囲（前後の年数）</label>
+      <input id="rangeInput" type="number" value="50" min="0" max="3000" step="1">
+    </div>
+    <button id="renderButton" type="button">年表を更新</button>
+  </section>
+
+  <div id="status" class="status" role="status" aria-live="polite">CSVを読み込んでいます。</div>
+
+  <section class="timeline-shell">
+    <div class="timeline-heading">
+      <span id="timelineSummary">年表データ</span>
+      <div class="scroll-buttons">
+        <button id="centerButton" type="button">正解年代へ</button>
+        <button id="topButton" type="button">先頭へ</button>
+        <button id="bottomButton" type="button">末尾へ</button>
+      </div>
+    </div>
+    <div id="timelineScroll">
+      <div id="timelineContent" class="empty">読み込み中...</div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  // GitHub Pages上で、このHTMLと同じフォルダに置くCSVのファイル名。
+  const CSV_URL = "./events-v4.csv";
+
+  const EXPECTED_HEADERS = [
+    "id", "year", "name", "category", "region", "description",
+    "states", "person", "territory_from", "territory_to", "source_id",
+    "date_note", "status", "wiki_url", "worldhistory_url"
+  ];
+  const $ = id => document.getElementById(id);
+  let allEvents = [];
+
+  function setStatus(message, isError = false) {
+    const status = $("status");
+    status.textContent = message;
+    status.classList.toggle("error", isError);
+  }
+
+  function formatYear(year) {
+    if (year < 0) return `前${Math.abs(year).toLocaleString("ja-JP")}年`;
+    if (year === 0) return "0年";
+    return `${year.toLocaleString("ja-JP")}年`;
+  }
+
+  // RFC 4180形式を想定したCSV解析。引用符内のカンマ・改行・二重引用符に対応。
+  function parseCSV(text) {
+    text = text.replace(/^\uFEFF/, "");
+    const rows = [];
+    let row = [];
+    let field = "";
+    let inQuotes = false;
+
+    for (let i = 0; i < text.length; i++) {
+      const char = text[i];
+
+      if (inQuotes) {
+        if (char === '"') {
+          if (text[i + 1] === '"') {
+            field += '"';
+            i++;
+          } else {
+            inQuotes = false;
+          }
+        } else {
+          field += char;
+        }
+        continue;
+      }
+
+      if (char === '"') {
+        if (field.length !== 0) {
+          throw new Error(`CSV解析エラー：${i + 1}文字目付近に不正な引用符があります。`);
+        }
+        inQuotes = true;
+      } else if (char === ",") {
+        row.push(field);
+        field = "";
+      } else if (char === "\n" || char === "\r") {
+        row.push(field);
+        field = "";
+        if (row.some(value => value.length > 0)) rows.push(row);
+        row = [];
+        if (char === "\r" && text[i + 1] === "\n") i++;
+      } else {
+        field += char;
+      }
+    }
+
+    if (inQuotes) throw new Error("CSV解析エラー：閉じられていない引用符があります。");
+    row.push(field);
+    if (row.some(value => value.length > 0)) rows.push(row);
+    return rows;
+  }
+
+  function convertCSVToEvents(csvText) {
+    const rows = parseCSV(csvText);
+    if (rows.length < 2) throw new Error("CSVにデータ行がありません。");
+
+    const headers = rows[0].map(value => value.trim());
+    const headerMatches = EXPECTED_HEADERS.every((header, index) => headers[index] === header)
+      && headers.length === EXPECTED_HEADERS.length;
+    if (!headerMatches) {
+      throw new Error("CSVの見出し行が想定と異なります。15列の順序を確認してください。");
+    }
+
+    const events = [];
+    const errors = [];
+    const seenIds = new Set();
+
+    rows.slice(1).forEach((values, index) => {
+      const csvRowNumber = index + 2;
+      if (values.length !== EXPECTED_HEADERS.length) {
+        errors.push(`${csvRowNumber}行目：${values.length}列（正しくは15列）`);
+        return;
+      }
+
+      const item = {};
+      EXPECTED_HEADERS.forEach((header, column) => {
+        item[header] = values[column].trim();
+      });
+
+      if (!item.id || !item.name || item.year === "") {
+        errors.push(`${csvRowNumber}行目：id・year・nameのいずれかが空欄です`);
+        return;
+      }
+      if (!/^-?\d+$/.test(item.year)) {
+        errors.push(`${csvRowNumber}行目：yearが整数ではありません（${item.year}）`);
+        return;
+      }
+      if (seenIds.has(item.id)) {
+        errors.push(`${csvRowNumber}行目：ID ${item.id} が重複しています`);
+        return;
+      }
+      seenIds.add(item.id);
+      item.year = Number(item.year);
+      events.push(item);
+    });
+
+    if (errors.length) {
+      const preview = errors.slice(0, 8).join(" / ");
+      const extra = errors.length > 8 ? ` / ほか${errors.length - 8}件` : "";
+      throw new Error(`CSVに不整合があります（${errors.length}件）。${preview}${extra}`);
+    }
+
+    events.sort((a, b) => a.year - b.year || a.id.localeCompare(b.id, "en", { numeric: true }));
+    return events;
+  }
+
+  function addDetailItem(container, label, value) {
+    if (!value) return;
+    const item = document.createElement("div");
+    item.className = "detail-item";
+    const title = document.createElement("div");
+    title.className = "detail-label";
+    title.textContent = label;
+    const content = document.createElement("div");
+    content.className = "detail-value";
+    content.textContent = value;
+    item.append(title, content);
+    container.appendChild(item);
+  }
+
+  function addDetailLink(container, label, value) {
+    if (!value) return;
+    try {
+      const url = new URL(value);
+      if (url.protocol !== "https:" && url.protocol !== "http:") return;
+      const link = document.createElement("a");
+      link.href = url.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = label;
+      container.appendChild(link);
+    } catch (_) {
+      // URLが空欄または不正な場合はリンクを表示しない。
+    }
+  }
+
+  function createEventElement(item, answerYear) {
+    const event = document.createElement("article");
+    event.className = "event";
+
+    const row = document.createElement("div");
+    row.className = "event-row";
+
+    const id = document.createElement("span");
+    id.className = "event-id";
+    id.textContent = item.id;
+
+    const name = document.createElement("div");
+    name.className = "event-name";
+    name.textContent = item.name;
+    if (item.year === answerYear) {
+      const marker = document.createElement("span");
+      marker.className = "answer-marker";
+      marker.textContent = "正解年代";
+      name.appendChild(marker);
+    }
+
+    const toggle = document.createElement("button");
+    toggle.className = "toggle-button";
+    toggle.type = "button";
+    toggle.textContent = "▽";
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-label", `${item.name}の詳細を開く`);
+
+    const detail = document.createElement("div");
+    detail.className = "event-detail";
+
+    if (item.description) {
+      const description = document.createElement("div");
+      description.className = "detail-description";
+      description.textContent = item.description;
+      detail.appendChild(description);
+    }
+
+    const grid = document.createElement("div");
+    grid.className = "detail-grid";
+    addDetailItem(grid, "分類", item.category);
+    addDetailItem(grid, "地域", item.region);
+    addDetailItem(grid, "関連国家・勢力", item.states);
+    addDetailItem(grid, "人物", item.person);
+    addDetailItem(grid, "領域の変化（前）", item.territory_from);
+    addDetailItem(grid, "領域の変化（後）", item.territory_to);
+    addDetailItem(grid, "年代注記", item.date_note);
+    addDetailItem(grid, "出典ID", item.source_id);
+    addDetailItem(grid, "審査状態", item.status);
+    if (grid.childElementCount) detail.appendChild(grid);
+
+    const links = document.createElement("div");
+    links.className = "detail-links";
+    addDetailLink(links, "Wikipediaを開く", item.wiki_url);
+    addDetailLink(links, "世界史の窓を開く", item.worldhistory_url);
+    if (links.childElementCount) detail.appendChild(links);
+
+    function toggleDetail() {
+      const isOpen = event.classList.toggle("open");
+      toggle.textContent = isOpen ? "△" : "▽";
+      toggle.setAttribute("aria-expanded", String(isOpen));
+      toggle.setAttribute("aria-label", `${item.name}の詳細を${isOpen ? "閉じる" : "開く"}`);
+    }
+    toggle.addEventListener("click", toggleDetail);
+    name.addEventListener("click", toggleDetail);
+    name.style.cursor = "pointer";
+
+    row.append(id, name, toggle);
+    event.append(row, detail);
+    return event;
+  }
+
+  function groupEvents(events) {
+    const groups = new Map();
+    events.forEach(event => {
+      if (!groups.has(event.year)) groups.set(event.year, []);
+      groups.get(event.year).push(event);
+    });
+    return [...groups.entries()].sort((a, b) => a[0] - b[0]);
+  }
+
+  function getSettings() {
+    const answerYear = Number($("answerInput").value);
+    const range = Number($("rangeInput").value);
+    if (!Number.isInteger(answerYear)) throw new Error("正解年代には整数を入力してください。");
+    if (!Number.isInteger(range) || range < 0 || range > 3000) {
+      throw new Error("表示範囲には0～3000の整数を入力してください。");
+    }
+    return { answerYear, range };
+  }
+
+  function renderTimeline(shouldCenter = true) {
+    const { answerYear, range } = getSettings();
+    const startYear = answerYear - range;
+    const endYear = answerYear + range;
+    const filtered = allEvents.filter(item => item.year >= startYear && item.year <= endYear);
+    const groups = groupEvents(filtered);
+    const container = $("timelineContent");
+    container.replaceChildren();
+
+    if (!groups.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = `${formatYear(startYear)}～${formatYear(endYear)}に該当する事件はありません。CSVの収録年代も確認してください。`;
+      container.appendChild(empty);
+    } else {
+      groups.forEach(([year, items]) => {
+        const group = document.createElement("section");
+        group.className = "year-group";
+        group.dataset.year = String(year);
+        if (year === answerYear) group.classList.add("answer-year");
+
+        const label = document.createElement("div");
+        label.className = "year-label";
+        label.textContent = formatYear(year);
+
+        const eventContainer = document.createElement("div");
+        eventContainer.className = "year-events";
+        items.forEach(item => eventContainer.appendChild(createEventElement(item, answerYear)));
+        group.append(label, eventContainer);
+        container.appendChild(group);
+      });
+    }
+
+    $("timelineSummary").textContent = `${formatYear(startYear)}～${formatYear(endYear)} ／ ${filtered.length}件・${groups.length}年代`;
+    setStatus(`CSV読込成功：${allEvents.length}件。現在は ${filtered.length}件を表示しています。`);
+    if (shouldCenter) requestAnimationFrame(scrollToAnswer);
+  }
+
+  function scrollToAnswer() {
+    const groups = [...document.querySelectorAll(".year-group")];
+    if (!groups.length) return;
+    const answerYear = Number($("answerInput").value);
+    let target = groups.find(group => Number(group.dataset.year) === answerYear);
+    if (!target) {
+      target = groups.reduce((nearest, group) => {
+        const distance = Math.abs(Number(group.dataset.year) - answerYear);
+        return distance < nearest.distance ? { element: group, distance } : nearest;
+      }, { element: groups[0], distance: Infinity }).element;
+    }
+    const scroll = $("timelineScroll");
+    const targetRect = target.getBoundingClientRect();
+    const scrollRect = scroll.getBoundingClientRect();
+    const targetTop = targetRect.top - scrollRect.top + scroll.scrollTop;
+    const top = targetTop - scroll.clientHeight / 2 + target.clientHeight / 2;
+    scroll.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  }
+
+  async function loadCSV() {
+    setStatus("CSVを読み込んでいます。");
+    try {
+      // URLに時刻を付け、古いCSVがキャッシュ表示される可能性を抑える。
+      const url = new URL(CSV_URL, location.href);
+      url.searchParams.set("_cache", String(Date.now()));
+      const response = await fetch(url.href, { cache: "no-store" });
+      if (!response.ok) {
+        throw new Error(`CSVを取得できません（HTTP ${response.status}）。HTMLとCSVが同じフォルダにあるか、CSV名が events-v4.csv か確認してください。`);
+      }
+      const csvText = await response.text();
+      allEvents = convertCSVToEvents(csvText);
+      renderTimeline(true);
+      const years = allEvents.map(item => item.year);
+      const minYear = Math.min(...years);
+      const maxYear = Math.max(...years);
+      setStatus(`CSV読込成功：${allEvents.length}件。収録年代は${formatYear(minYear)}～${formatYear(maxYear)}です。`);
+    } catch (error) {
+      console.error(error);
+      setStatus(`${error.message} GitHub Pages上で開いているかも確認してください。`, true);
+      $("timelineContent").textContent = "CSVを読み込めませんでした。";
+      $("timelineContent").className = "empty";
+    }
+  }
+
+  $("renderButton").addEventListener("click", () => {
+    try {
+      renderTimeline(true);
+    } catch (error) {
+      setStatus(error.message, true);
+    }
+  });
+  $("answerInput").addEventListener("keydown", event => {
+    if (event.key === "Enter") $("renderButton").click();
+  });
+  $("rangeInput").addEventListener("keydown", event => {
+    if (event.key === "Enter") $("renderButton").click();
+  });
+  $("centerButton").addEventListener("click", scrollToAnswer);
+  $("topButton").addEventListener("click", () => {
+    $("timelineScroll").scrollTo({ top: 0, behavior: "smooth" });
+  });
+  $("bottomButton").addEventListener("click", () => {
+    const scroll = $("timelineScroll");
+    scroll.scrollTo({ top: scroll.scrollHeight, behavior: "smooth" });
+  });
+
+  loadCSV();
+})();
+</script>
+</body>
+</html>
