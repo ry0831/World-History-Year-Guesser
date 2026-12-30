@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>世界史年代当てゲーム GeaCron＋年表 v2</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:12px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:#f3f5f8;color:#20242a;line-height:1.55}
+.container{max-width:1000px;margin:0 auto}
+h1{font-size:23px;margin:8px 0 18px}
+h2{font-size:18px;margin:0 0 12px}
+.panel{background:#fff;border-radius:12px;padding:15px;margin-bottom:13px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+select,input,button{font:inherit;border-radius:8px}
+select,input{width:100%;padding:10px;border:1px solid #cbd1d9;background:#fff}
+button{padding:11px 17px;border:0;background:#2458a6;color:#fff;font-weight:600;cursor:pointer}
+button:disabled{background:#aab3c0;cursor:default}
+button.green{background:#26734d}
+button.secondary{background:#536273}
+.settings{display:grid;grid-template-columns:1fr;gap:12px}
+.map-wrap{position:relative;width:100%;height:430px;overflow:hidden;border-radius:10px;background:#fff}
+#map{position:relative;display:block;width:100%;height:100%;border:0;z-index:1}
+#yearMask{position:absolute;top:58px;right:0;width:127.5px;height:43.5px;background:#fff;z-index:5}
+#rightMask{position:absolute;top:58px;right:0;width:12px;height:calc(100% - 76px);background:#f5f5f5;z-index:5}
+#bottomMask{position:absolute;bottom:0;left:0;width:100%;height:18px;background:#f5f5f5;z-index:5}
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;text-align:center}
+.stat{background:#f0f3f7;padding:11px 5px;border-radius:8px}
+.stat strong{display:block;font-size:21px;margin-top:4px;overflow-wrap:anywhere}
+.stat-title strong{font-size:16px;line-height:1.35;min-height:2.7em;display:flex;align-items:center;justify-content:center}
+.small{font-size:12px;color:#667080}
+.answer-row{display:flex;gap:8px;align-items:end}
+.answer-row>div{flex:1}
+.result{padding:14px;border-radius:8px;background:#edf3fa;margin-top:12px;line-height:1.7}
+.result strong{font-size:20px}
+.hidden{display:none!important}
+#timelinePanel{background:#101722;color:#edf2f8;padding:13px;border-radius:12px;margin-bottom:14px}
+#timelinePanel h2{color:#edf2f8}
+.timeline-status{min-height:30px;padding:7px 2px;color:#aab7c7;font-size:12px}
+.timeline-status.error{color:#ff9b9b}
+.timeline-shell{overflow:hidden;border:1px solid #344357;border-radius:10px;background:#192433}
+.timeline-heading{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid #344357;color:#aab7c7;font-size:12px}
+.scroll-buttons{display:flex;gap:5px;flex-wrap:wrap}
+.scroll-buttons button{min-height:29px;padding:4px 8px;font-size:11px;background:#2a3b50;border:1px solid #52647b}
+#timelineScroll{height:min(62vh,650px);min-height:300px;overflow:auto;overscroll-behavior:contain;scroll-behavior:smooth;padding:5px 12px 16px}
+.year-group{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;padding:10px 0 6px;border-bottom:1px solid #2c394b;scroll-margin:45% 0}
+.year-label{padding-top:4px;color:#8eb8e8;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
+.year-group.answer-year .year-label{color:#f1c76c}
+.year-events{min-width:0}
+.event{border-bottom:1px solid rgba(130,150,175,.14)}
+.event:last-child{border-bottom:0}
+.event-row{display:flex;align-items:flex-start;gap:7px;min-width:0;padding:5px 0}
+.event-id{flex:0 0 auto;padding-top:2px;color:#8797aa;font-size:10px;font-variant-numeric:tabular-nums}
+.event-name{min-width:0;flex:1;overflow-wrap:anywhere;color:#edf2f8;font-size:13px;cursor:pointer}
+.answer-year .event-name{color:#ffe0a0}
+.answer-marker{display:inline-block;margin-left:6px;padding:1px 5px;border:1px solid rgba(241,199,108,.65);border-radius:4px;color:#f1c76c;font-size:9px;vertical-align:2px}
+.toggle-button{flex:0 0 auto;min-height:25px;min-width:28px;padding:0 5px;border:0;background:transparent;color:#aab7c7;font-size:14px}
+.toggle-button:hover{background:rgba(255,255,255,.07)}
+.event-detail{display:none;margin:0 0 8px;padding:8px 10px;border-left:2px solid #536b88;background:rgba(10,18,29,.38);color:#d5deea;font-size:12px;overflow-wrap:anywhere}
+.event.open .event-detail{display:block}
+.detail-description{margin-bottom:7px;white-space:pre-wrap}
+.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px}
+.detail-item{min-width:0}
+.detail-label{color:#91a2b7;font-size:10px}
+.detail-value{white-space:pre-wrap}
+.detail-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+#timelinePanel a{color:#9fcaff;text-decoration:underline;text-underline-offset:2px}
+.timeline-empty{padding:25px 8px;color:#aab7c7;text-align:center;font-size:13px}
+@media(max-width:600px){
+ body{padding:9px}h1{font-size:20px}.map-wrap{height:360px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .answer-row{flex-direction:column;align-items:stretch}.answer-row button{width:100%}
+ .timeline-heading{align-items:flex-start;flex-direction:column}
+ .year-group{grid-template-columns:70px minmax(0,1fr);gap:7px}
+ .event-row{gap:5px}.event-id{font-size:9px}.detail-grid{grid-template-columns:1fr}
+ #timelineScroll{min-height:290px;height:62vh}
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>世界史年代当てゲーム</h1>
+
+<div class="panel">
+  <h2>出題設定</h2>
+  <div class="settings">
+    <div>
+      <label for="period">年代区分</label>
+      <select id="period">
+        <option value="ancient">古代</option>
+        <option value="medieval">中世</option>
+        <option value="modern">近代</option>
+        <option value="contemporary">近現代</option>
+        <option value="all">全範囲</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="panel" style="text-align:center">
+  <button id="startButton" class="green">問題を出題する</button>
+</div>
+
+<div class="panel">
+  <div class="stats">
+    <div class="stat"><span class="small">ターム</span><strong id="term">1</strong></div>
+    <div class="stat"><span class="small">問題数</span><strong id="questionNumber">0 / 5</strong></div>
+    <div class="stat"><span class="small">ターム得点</span><strong id="termScore">0</strong></div>
+    <div class="stat"><span class="small">回答時間</span><strong id="timer">0秒</strong></div>
+    <div class="stat"><span class="small">ターム最高得点</span><strong id="bestTermScore">0</strong></div>
+    <div class="stat stat-title"><span class="small">称号</span><strong id="title">見習い</strong></div>
+  </div>
+</div>
+
+<div class="panel hidden" id="mapPanel">
+  <h2>歴史地図</h2>
+  <div class="map-wrap">
+    <iframe id="map" title="GeaCron Historical Map" src="about:blank" scrolling="no"></iframe>
+    <div id="yearMask"></div><div id="rightMask"></div><div id="bottomMask"></div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>年代を回答してください</h2>
+  <p class="small">紀元前は「-1000」「前1000」「紀元前1000」「B.C.1000」などで回答できます。数字だけの場合は西暦として扱います。</p>
+  <div class="answer-row">
+    <div>
+      <label for="answerInput">回答</label>
+      <input id="answerInput" type="text" inputmode="text" placeholder="例：476 / 前1000 / B.C.1000" autocomplete="off">
+    </div>
+    <button id="submitButton">回答する</button>
+  </div>
+  <div id="result" class="result hidden"></div>
+  <div style="margin-top:12px"><button id="nextButton" class="green hidden">次の問題へ</button></div>
+</div>
+
+<section id="timelinePanel" class="hidden">
+  <h2>正解年代の年表（前後50年）</h2>
+  <div id="timelineStatus" class="timeline-status">CSVを読み込んでいます。</div>
+  <div class="timeline-shell">
+    <div class="timeline-heading">
+      <span id="timelineSummary">年表データ</span>
+      <div class="scroll-buttons">
+        <button id="centerButton" type="button">正解年代へ</button>
+        <button id="topButton" type="button">先頭へ</button>
+        <button id="bottomButton" type="button">末尾へ</button>
+      </div>
+    </div>
+    <div id="timelineScroll"><div id="timelineContent" class="timeline-empty">読み込み中...</div></div>
+  </div>
+</section>
+
+<div class="panel">
+  <p class="small">正確さによる得点：最大1000点。時間加点：最大200点（60秒で0点）。</p>
+  <p class="small">5問終了ごとにターム得点を確定し、次のタームでリセットします。</p>
+</div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+/* 年代区分 */
+const periods = {
+  ancient:{min:-3000,max:485},
+  medieval:{min:465,max:1505},
+  modern:{min:1480,max:1955},
+  contemporary:{min:1765,max:2020},
+  all:{min:-3000,max:2020}
+};
+
+/* ゲーム状態 */
+let currentYear=null;
+let previousYear=null;
+let startTime=0;
+let elapsedSeconds=0;
+let timerInterval=null;
+let termNumber=1;
+let termAnswered=0;
+let termScore=0;
+let bestTermScore=0;
+let answered=false;
+let gameStarted=false;
+
+/* 年代範囲 */
+function getBounds(){
+  const p=periods[$("period").value];
+  return [p.min,p.max];
+}
+
+/* 5年刻みでランダム出題 */
+function randomYear(){
+  const [min,max]=getBounds();
+  const first=Math.ceil(min/5)*5;
+  const last=Math.floor(max/5)*5;
+  const candidates=[];
+  for(let y=first;y<=last;y+=5){
+    if(y!==0 && y!==previousYear)candidates.push(y);
+  }
+  if(!candidates.length)return null;
+  return candidates[Math.floor(Math.random()*candidates.length)];
+}
+
+/* GeaCron地図 */
+function setMap(year){
+  const url="https://geacron.com/map/atlas/mapal.html"+
+    "?lang=en&z=2&x=0&y=25&nd=0&d="+
+    "&di="+encodeURIComponent(year)+"&tm=p&ct=0&ly=yynnnnn";
+  $("map").src=url;
+}
+
+/* タイマー */
+function startTimer(){
+  clearInterval(timerInterval);
+  startTime=Date.now();
+  elapsedSeconds=0;
+  $("timer").textContent="0秒";
+  timerInterval=setInterval(()=>{
+    elapsedSeconds=Math.floor((Date.now()-startTime)/1000);
+    $("timer").textContent=elapsedSeconds+"秒";
+  },250);
+}
+function stopTimer(){
+  clearInterval(timerInterval);
+  elapsedSeconds=Math.floor((Date.now()-startTime)/1000);
+  $("timer").textContent=elapsedSeconds+"秒";
+}
+
+/* 新しい問題 */
+function newQuestion(){
+  answered=false;
+  $("timelinePanel").classList.add("hidden");
+  currentYear=randomYear();
+  if(currentYear===null){
+    $("result").classList.remove("hidden");
+    $("result").textContent="この年代範囲では出題できません。";
+    return;
+  }
+  previousYear=currentYear;
+  setMap(currentYear);
+  $("answerInput").value="";
+  $("answerInput").disabled=false;
+  $("submitButton").disabled=false;
+  $("nextButton").classList.add("hidden");
+  $("result").classList.add("hidden");
+  updateStats();
+  startTimer();
+}
+
+/* 年代入力の解析 */
+function parseGuess(){
+  let raw=$("answerInput").value.trim();
+  if(!raw)return null;
+  raw=raw.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+  raw=raw.toUpperCase().replace(/[.,]/g,"").replace(/\s+/g,"");
+  let match;
+  if((match=raw.match(/^-(\d+)$/))){
+    const n=Number(match[1]);return n>0&&Number.isSafeInteger(n)?-n:null;
+  }
+  if((match=raw.match(/^(?:紀元前|前|BCE|BC)(\d+)$/))){
+    const n=Number(match[1]);return n>0&&Number.isSafeInteger(n)?-n:null;
+  }
+  if((match=raw.match(/^(?:西暦|AD)(\d+)$/))){
+    const n=Number(match[1]);return n>0&&Number.isSafeInteger(n)?n:null;
+  }
+  if((match=raw.match(/^(\d+)$/))){
+    const n=Number(match[1]);return n>0&&Number.isSafeInteger(n)?n:null;
+  }
+  return null;
+}
+
+/* 得点計算 */
+function calculateScore(guess,answer,seconds){
+  const difference=Math.abs(guess-answer);
+  const accuracyScore=Math.max(0,1000-Math.round(difference*2));
+  const timeBonus=Math.max(0,200-Math.floor(200*seconds/60));
+  return {difference,accuracyScore,timeBonus,total:accuracyScore+timeBonus};
+}
+
+/* 回答処理 */
+/* 最高得点と称号 */
+const BEST_SCORE_KEY="worldHistoryGeacronBestTermScoreV2";
+function getTitle(score){
+  if(score>=6000)return "歴史の泰斗";
+  if(score>=5400)return "大歴史家";
+  if(score>=4800)return "碩学";
+  if(score>=3900)return "歴史学者";
+  if(score>=3000)return "歴史研究家";
+  if(score>=1800)return "歴史探究者";
+  return "見習い";
+}
+function loadBestScore(){
+  try{
+    const saved=Number(localStorage.getItem(BEST_SCORE_KEY));
+    if(Number.isSafeInteger(saved)&&saved>=0&&saved<=6000)bestTermScore=saved;
+  }catch(error){
+    console.warn("最高得点を読み込めませんでした。",error);
+  }
+  updateRecordDisplay();
+}
+function saveBestScore(){
+  try{
+    localStorage.setItem(BEST_SCORE_KEY,String(bestTermScore));
+  }catch(error){
+    console.warn("最高得点を保存できませんでした。",error);
+  }
+  updateRecordDisplay();
+}
+function updateRecordDisplay(){
+  $("bestTermScore").textContent=bestTermScore.toLocaleString("ja-JP");
+  $("title").textContent=getTitle(bestTermScore);
+}
+
+function submitAnswer(){
+  if(!gameStarted||answered)return;
+  const guess=parseGuess();
+  if(guess===null){
+    alert("年代を正しく入力してください。\n例：476、-1000、前1000、B.C.1000");
+    return;
+  }
+  if(guess===0){alert("紀元0年は存在しません。");return;}
+
+  stopTimer();
+  answered=true;
+  const score=calculateScore(guess,currentYear,elapsedSeconds);
+  termScore+=score.total;
+  termAnswered++;
+  $("answerInput").disabled=true;
+  $("submitButton").disabled=true;
+
+  const correctText=currentYear<0?"紀元前"+Math.abs(currentYear)+"年":"西暦"+currentYear+"年";
+  const guessText=guess<0?"紀元前"+Math.abs(guess)+"年":"西暦"+guess+"年";
+  let message="";
+  if(termAnswered===5){
+    const isNewRecord=termScore>bestTermScore;
+    if(isNewRecord){
+      bestTermScore=termScore;
+      saveBestScore();
+    }
+    message="<hr><strong>5問ターム終了！</strong><br>"+
+      "今回のターム得点："+termScore.toLocaleString("ja-JP")+"点<br>"+
+      "ターム最高得点："+bestTermScore.toLocaleString("ja-JP")+"点<br>"+
+      "現在の称号："+getTitle(bestTermScore)+
+      (isNewRecord?"<br><strong>新記録更新！</strong>":"")+"<br>"+
+      "次の問題から新しいタームになります。";
+  }
+  $("result").innerHTML=
+    "あなたの回答："+guessText+"<br>"+
+    "正解："+correctText+"<br>"+
+    "年代の誤差："+score.difference+"年<br>"+
+    "正確さによる得点："+score.accuracyScore+"点<br>"+
+    "時間加点："+score.timeBonus+"点<br>"+
+    "<strong>今回の得点："+score.total+"点</strong>"+message;
+  $("result").classList.remove("hidden");
+  $("nextButton").textContent=termAnswered===5?"次のタームへ":"次の問題へ";
+  $("nextButton").classList.remove("hidden");
+  updateStats();
+
+  // 正解年代 currentYear を年表へ渡す。回答者の推測年 guess は使用しない。
+  if(timelineLoaded){
+    renderTimeline(currentYear,50,true);
+  }else{
+    $("timelinePanel").classList.remove("hidden");
+    setTimelineStatus("年表データを読み込み中です。読み込み完了後に表示されます。");
+    pendingTimelineYear=currentYear;
+  }
+}
+
+/* 次の問題 */
+function nextQuestion(){
+  if(!answered)return;
+  if(termAnswered===5){
+    termNumber++;
+    termAnswered=0;
+    termScore=0;
+  }
+  newQuestion();
+}
+
+/* 表示更新 */
+function updateStats(){
+  $("term").textContent=termNumber;
+  $("questionNumber").textContent=Math.min(termAnswered+1,5)+" / 5";
+  $("termScore").textContent=termScore.toLocaleString("ja-JP");
+  updateRecordDisplay();
+}
+
+/* ---------------- 年表機能 ---------------- */
+const CSV_URL="./data/events-v4.csv";
+const EXPECTED_HEADERS=[
+  "id","year","name","category","region","description",
+  "states","person","territory_from","territory_to","source_id",
+  "date_note","status","wiki_url","worldhistory_url"
+];
+let allEvents=[];
+let timelineLoaded=false;
+let pendingTimelineYear=null;
+
+function setTimelineStatus(message,isError=false){
+  const el=$("timelineStatus");
+  el.textContent=message;
+  el.classList.toggle("error",isError);
+}
+function formatYear(year){
+  if(year<0)return "前"+Math.abs(year).toLocaleString("ja-JP")+"年";
+  if(year===0)return "0年";
+  return year.toLocaleString("ja-JP")+"年";
+}
+
+/* 引用符内のカンマ・改行・二重引用符に対応するCSV解析 */
+function parseCSV(text){
+  text=text.replace(/^\uFEFF/,"");
+  const rows=[];
+  let row=[],field="",inQuotes=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(inQuotes){
+      if(ch==='"'){
+        if(text[i+1]==='"'){field+='"';i++;}
+        else inQuotes=false;
+      }else field+=ch;
+      continue;
+    }
+    if(ch==='"'){
+      if(field.length!==0)throw new Error("CSV解析エラー："+(i+1)+"文字目付近に不正な引用符があります。");
+      inQuotes=true;
+    }else if(ch===","){
+      row.push(field);field="";
+    }else if(ch==="\n"||ch==="\r"){
+      row.push(field);field="";
+      if(row.some(v=>v.length>0))rows.push(row);
+      row=[];
+      if(ch==="\r"&&text[i+1]==="\n")i++;
+    }else field+=ch;
+  }
+  if(inQuotes)throw new Error("CSV解析エラー：閉じられていない引用符があります。");
+  row.push(field);
+  if(row.some(v=>v.length>0))rows.push(row);
+  return rows;
+}
+
+function convertCSVToEvents(csvText){
+  const rows=parseCSV(csvText);
+  if(rows.length<2)throw new Error("CSVにデータ行がありません。");
+  const headers=rows[0].map(v=>v.trim());
+  const valid=headers.length===EXPECTED_HEADERS.length&&
+    EXPECTED_HEADERS.every((h,i)=>headers[i]===h);
+  if(!valid)throw new Error("CSVの見出し行が想定と異なります。15列の順序を確認してください。");
+
+  const events=[],errors=[],seenIds=new Set();
+  rows.slice(1).forEach((values,index)=>{
+    const line=index+2;
+    if(values.length!==15){errors.push(line+"行目："+values.length+"列（正しくは15列）");return;}
+    const item={};
+    EXPECTED_HEADERS.forEach((h,i)=>item[h]=values[i].trim());
+    if(!item.id||!item.name||item.year===""){errors.push(line+"行目：id・year・nameのいずれかが空欄です");return;}
+    if(!/^-?\d+$/.test(item.year)){errors.push(line+"行目：yearが整数ではありません（"+item.year+"）");return;}
+    if(seenIds.has(item.id)){errors.push(line+"行目：ID "+item.id+" が重複しています");return;}
+    seenIds.add(item.id);
+    item.year=Number(item.year);
+    events.push(item);
+  });
+  if(errors.length){
+    const preview=errors.slice(0,8).join(" / ");
+    const extra=errors.length>8?" / ほか"+(errors.length-8)+"件":"";
+    throw new Error("CSVに不整合があります（"+errors.length+"件）。"+preview+extra);
+  }
+  events.sort((a,b)=>a.year-b.year||a.id.localeCompare(b.id,"en",{numeric:true}));
+  return events;
+}
+
+function addDetailItem(container,label,value){
+  if(!value)return;
+  const item=document.createElement("div");item.className="detail-item";
+  const title=document.createElement("div");title.className="detail-label";title.textContent=label;
+  const content=document.createElement("div");content.className="detail-value";content.textContent=value;
+  item.append(title,content);container.appendChild(item);
+}
+function addDetailLink(container,label,value){
+  if(!value)return;
+  try{
+    const url=new URL(value);
+    if(url.protocol!=="https:"&&url.protocol!=="http:")return;
+    const link=document.createElement("a");
+    link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";
+    link.textContent=label;container.appendChild(link);
+  }catch(_){}
+}
+function createEventElement(item,answerYear){
+  const event=document.createElement("article");event.className="event";
+  const row=document.createElement("div");row.className="event-row";
+  const id=document.createElement("span");id.className="event-id";id.textContent=item.id;
+  const name=document.createElement("div");name.className="event-name";name.textContent=item.name;
+  if(item.year===answerYear){
+    const marker=document.createElement("span");marker.className="answer-marker";
+    marker.textContent="正解年代";name.appendChild(marker);
+  }
+  const toggle=document.createElement("button");toggle.className="toggle-button";
+  toggle.type="button";toggle.textContent="▽";toggle.setAttribute("aria-expanded","false");
+  toggle.setAttribute("aria-label",item.name+"の詳細を開く");
+  const detail=document.createElement("div");detail.className="event-detail";
+  if(item.description){
+    const description=document.createElement("div");description.className="detail-description";
+    description.textContent=item.description;detail.appendChild(description);
+  }
+  const grid=document.createElement("div");grid.className="detail-grid";
+  addDetailItem(grid,"分類",item.category);
+  addDetailItem(grid,"地域",item.region);
+  addDetailItem(grid,"関連国家・勢力",item.states);
+  addDetailItem(grid,"人物",item.person);
+  addDetailItem(grid,"領域の変化（前）",item.territory_from);
+  addDetailItem(grid,"領域の変化（後）",item.territory_to);
+  addDetailItem(grid,"年代注記",item.date_note);
+  addDetailItem(grid,"出典ID",item.source_id);
+  addDetailItem(grid,"審査状態",item.status);
+  if(grid.childElementCount)detail.appendChild(grid);
+  const links=document.createElement("div");links.className="detail-links";
+  addDetailLink(links,"Wikipediaを開く",item.wiki_url);
+  addDetailLink(links,"世界史の窓を開く",item.worldhistory_url);
+  if(links.childElementCount)detail.appendChild(links);
+
+  function toggleDetail(){
+    const opened=event.classList.toggle("open");
+    toggle.textContent=opened?"△":"▽";
+    toggle.setAttribute("aria-expanded",String(opened));
+    toggle.setAttribute("aria-label",item.name+"の詳細を"+(opened?"閉じる":"開く"));
+  }
+  toggle.addEventListener("click",toggleDetail);
+  name.addEventListener("click",toggleDetail);
+  row.append(id,name,toggle);event.append(row,detail);
+  return event;
+}
+function groupEvents(events){
+  const groups=new Map();
+  events.forEach(item=>{
+    if(!groups.has(item.year))groups.set(item.year,[]);
+    groups.get(item.year).push(item);
+  });
+  return [...groups.entries()].sort((a,b)=>a[0]-b[0]);
+}
+
+/* 正解年代を中心に前後50年を表示 */
+function renderTimeline(answerYear,range=50,shouldCenter=true){
+  const startYear=answerYear-range,endYear=answerYear+range;
+  const filtered=allEvents.filter(item=>item.year>=startYear&&item.year<=endYear);
+  const groups=groupEvents(filtered);
+  const container=$("timelineContent");
+  container.replaceChildren();
+  if(!groups.length){
+    const empty=document.createElement("div");empty.className="timeline-empty";
+    empty.textContent=formatYear(startYear)+"～"+formatYear(endYear)+"に該当する出来事はありません。";
+    container.appendChild(empty);
+  }else{
+    groups.forEach(([year,items])=>{
+      const group=document.createElement("section");
+      group.className="year-group";group.dataset.year=String(year);
+      if(year===answerYear)group.classList.add("answer-year");
+      const label=document.createElement("div");label.className="year-label";label.textContent=formatYear(year);
+      const eventContainer=document.createElement("div");eventContainer.className="year-events";
+      items.forEach(item=>eventContainer.appendChild(createEventElement(item,answerYear)));
+      group.append(label,eventContainer);container.appendChild(group);
+    });
+  }
+  $("timelineSummary").textContent=
+    formatYear(startYear)+"～"+formatYear(endYear)+" ／ "+filtered.length+"件・"+groups.length+"年代";
+  setTimelineStatus("CSV読込成功："+allEvents.length+"件。正解年代を中心に表示しています。");
+  $("timelinePanel").classList.remove("hidden");
+  if(shouldCenter)requestAnimationFrame(()=>scrollToAnswer(answerYear));
+}
+function scrollToAnswer(answerYear=currentYear){
+  const groups=[...document.querySelectorAll("#timelineContent .year-group")];
+  if(!groups.length)return;
+  let target=groups.find(g=>Number(g.dataset.year)===answerYear);
+  if(!target){
+    target=groups.reduce((nearest,g)=>{
+      const d=Math.abs(Number(g.dataset.year)-answerYear);
+      return d<nearest.distance?{element:g,distance:d}:nearest;
+    },{element:groups[0],distance:Infinity}).element;
+  }
+  const scroll=$("timelineScroll");
+  const targetRect=target.getBoundingClientRect();
+  const scrollRect=scroll.getBoundingClientRect();
+  const targetTop=targetRect.top-scrollRect.top+scroll.scrollTop;
+  scroll.scrollTo({top:Math.max(0,targetTop-scroll.clientHeight/2+target.clientHeight/2),behavior:"smooth"});
+}
+async function loadCSV(){
+  setTimelineStatus("CSVを読み込んでいます。");
+  try{
+    const url=new URL(CSV_URL,location.href);
+    url.searchParams.set("_cache",String(Date.now()));
+    const response=await fetch(url.href,{cache:"no-store"});
+    if(!response.ok){
+      throw new Error("CSVを取得できません（HTTP "+response.status+"）。data/events-v4.csv の場所とファイル名を確認してください。");
+    }
+    allEvents=convertCSVToEvents(await response.text());
+    timelineLoaded=true;
+    const years=allEvents.map(item=>item.year);
+    setTimelineStatus("CSV読込成功："+allEvents.length+"件。収録年代は"+formatYear(Math.min(...years))+"～"+formatYear(Math.max(...years))+"です。");
+    if(pendingTimelineYear!==null){
+      renderTimeline(pendingTimelineYear,50,true);
+      pendingTimelineYear=null;
+    }
+  }catch(error){
+    console.error(error);
+    setTimelineStatus(error.message+" GitHub Pages上で開いているかも確認してください。",true);
+    $("timelineContent").textContent="CSVを読み込めませんでした。";
+    $("timelineContent").className="timeline-empty";
+  }
+}
+
+/* ボタン・イベント */
+$("submitButton").addEventListener("click",submitAnswer);
+$("nextButton").addEventListener("click",nextQuestion);
+$("answerInput").addEventListener("keydown",event=>{
+  if(event.key==="Enter")submitAnswer();
+});
+$("period").addEventListener("change",()=>{
+  if(gameStarted)newQuestion();
+});
+$("startButton").addEventListener("click",()=>{
+  if(gameStarted)return;
+  gameStarted=true;
+  $("startButton").classList.add("hidden");
+  $("mapPanel").classList.remove("hidden");
+  newQuestion();
+});
+$("centerButton").addEventListener("click",()=>scrollToAnswer(currentYear));
+$("topButton").addEventListener("click",()=>$("timelineScroll").scrollTo({top:0,behavior:"smooth"}));
+$("bottomButton").addEventListener("click",()=>{
+  const scroll=$("timelineScroll");
+  scroll.scrollTo({top:scroll.scrollHeight,behavior:"smooth"});
+});
+
+/* ページ起動時に記録を復元し、CSVを先行読込 */
+loadBestScore();
+loadCSV();
+</script>
+</body>
+</html>
