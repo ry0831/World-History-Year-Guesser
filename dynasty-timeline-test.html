@@ -1,0 +1,460 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>王朝年代図テスト</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 14px;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #101722;
+  color: #e8edf4;
+}
+
+h1 {
+  font-size: 21px;
+  margin: 4px 0 14px;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+input, button {
+  font-size: 16px;
+  padding: 9px;
+  border-radius: 7px;
+  border: 1px solid #526174;
+  background: #202e40;
+  color: white;
+}
+
+button {
+  cursor: pointer;
+}
+
+#chartViewport {
+  width: 100%;
+  height: 62vh;
+  min-height: 360px;
+  overflow: auto;
+  background: #182332;
+  border: 1px solid #526174;
+  border-radius: 8px;
+  position: relative;
+}
+
+#chart {
+  display: block;
+}
+
+.info {
+  margin-top: 12px;
+  padding: 12px;
+  background: #192433;
+  border-radius: 8px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.small {
+  color: #aab7c7;
+  font-size: 13px;
+}
+
+.bar {
+  cursor: pointer;
+  stroke: #111827;
+  stroke-width: 1;
+}
+
+.bar:hover {
+  stroke: white;
+  stroke-width: 2;
+}
+
+.axis {
+  fill: #cbd5e1;
+  font-size: 12px;
+}
+
+.region {
+  fill: #e2e8f0;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>中国王朝・政権年代図（試作）</h1>
+
+<div class="controls">
+  <input id="answerYear" type="number" value="220"
+         placeholder="正解年">
+  <input id="range" type="number" value="50"
+         min="10" max="1000" title="表示範囲">
+  <button id="moveButton">正解年を中央に表示</button>
+</div>
+
+<p class="small">
+  西暦は正数、紀元前は負数で入力。
+  例：紀元前500年 → -500
+</p>
+
+<div id="chartViewport">
+  <svg id="chart"></svg>
+</div>
+
+<div class="info" id="detail">
+  王朝の帯を選択すると詳細が表示されます。
+</div>
+
+<p class="small" id="status">CSV読み込み中...</p>
+
+<script>
+const CSV_PATH = "./data/dynasties-v1.csv";
+
+const viewport = document.getElementById("chartViewport");
+const svg = document.getElementById("chart");
+const detail = document.getElementById("detail");
+const statusText = document.getElementById("status");
+
+const NS = "http://www.w3.org/2000/svg";
+
+const SCALE = 4;
+const LEFT = 100;
+const TOP = 48;
+const ROW_HEIGHT = 38;
+
+let dynasties = [];
+let regions = [];
+let chartMin = -3000;
+let chartMax = 2100;
+let answerYear = 220;
+
+const colors = [
+  "#d6ad62",
+  "#8db4d2",
+  "#a4c49b",
+  "#c49acb",
+  "#d68f87",
+  "#82b9b0",
+  "#d1c28c"
+];
+
+// CSVパーサー
+function parseCSV(text) {
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let quoted = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+
+    if (c === '"') {
+      if (quoted && text[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else {
+        quoted = !quoted;
+      }
+    } else if (c === "," && !quoted) {
+      row.push(cell);
+      cell = "";
+    } else if ((c === "\n" || c === "\r") && !quoted) {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell);
+      if (row.some(v => v.trim() !== "")) rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += c;
+    }
+  }
+
+  if (cell !== "" || row.length) {
+    row.push(cell);
+    rows.push(row);
+  }
+
+  return rows;
+}
+
+function makeObject(header, values) {
+  const obj = {};
+  header.forEach((key, i) => {
+    obj[key.trim()] = (values[i] ?? "").trim();
+  });
+  return obj;
+}
+
+function normalizeYear(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+function createSVG(tag, attrs = {}) {
+  const el = document.createElementNS(NS, tag);
+  Object.entries(attrs).forEach(([key, value]) => {
+    el.setAttribute(key, value);
+  });
+  return el;
+}
+
+function formatYear(year) {
+  if (year < 0) return "前" + Math.abs(year);
+  return String(year);
+}
+
+function xPosition(year) {
+  return LEFT + (year - chartMin) * SCALE;
+}
+
+function showDetail(d) {
+  detail.innerHTML = `
+    <strong>${escapeHTML(d.name)}</strong><br>
+    ${escapeHTML(d.start_year)} ～ ${escapeHTML(d.end_year)}<br>
+    系統：${escapeHTML(d.lineage || "未登録")}<br>
+    建国者：${escapeHTML(d.founder || "未登録")}<br>
+    都：${escapeHTML(d.capital || "未登録")}<br>
+    <hr>
+    ${escapeHTML(d.description || "")}
+  `;
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[c]);
+}
+
+function draw() {
+  const answer = Number(
+    document.getElementById("answerYear").value
+  );
+
+  const range = Math.max(
+    10,
+    Number(document.getElementById("range").value) || 50
+  );
+
+  if (!Number.isFinite(answer)) return;
+
+  answerYear = answer;
+
+  const width = LEFT +
+    (chartMax - chartMin) * SCALE + 100;
+
+  const height = TOP +
+    regions.length * ROW_HEIGHT + 35;
+
+  svg.innerHTML = "";
+  svg.setAttribute("width", width);
+  svg.setAttribute("height", height);
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+  // 年代目盛り
+  const tickStep = 100;
+
+  for (
+    let year = Math.ceil(chartMin / tickStep) * tickStep;
+    year <= chartMax;
+    year += tickStep
+  ) {
+    const x = xPosition(year);
+
+    svg.appendChild(createSVG("line", {
+      x1: x, y1: TOP - 10,
+      x2: x, y2: height - 20,
+      stroke: "#334155",
+      "stroke-width": 1
+    }));
+
+    const label = createSVG("text", {
+      x, y: 22,
+      class: "axis",
+      "text-anchor": "middle"
+    });
+
+    label.textContent = formatYear(year);
+    svg.appendChild(label);
+  }
+
+  // 地域と王朝
+  regions.forEach((region, regionIndex) => {
+    const y = TOP + regionIndex * ROW_HEIGHT;
+
+    const regionLabel = createSVG("text", {
+      x: 8,
+      y: y + 17,
+      class: "region"
+    });
+
+    regionLabel.textContent = region;
+    svg.appendChild(regionLabel);
+
+    dynasties
+      .filter(d => d.region === region)
+      .forEach((d, i) => {
+        const x1 = xPosition(d.start_year);
+        const x2 = xPosition(d.end_year);
+
+        const rect = createSVG("rect", {
+          x: x1,
+          y: y + 2,
+          width: Math.max(2, x2 - x1),
+          height: 25,
+          rx: 3,
+          fill: colors[i % colors.length],
+          class: "bar"
+        });
+
+        rect.addEventListener("click", () => {
+          showDetail(d);
+        });
+
+        rect.appendChild(createSVG("title"));
+        rect.querySelector("title").textContent =
+          `${d.name}: ${formatYear(d.start_year)}～${formatYear(d.end_year)}`;
+
+        svg.appendChild(rect);
+
+        if (x2 - x1 > 35) {
+          const label = createSVG("text", {
+            x: x1 + 5,
+            y: y + 19,
+            fill: "#17202b",
+            "font-size": 12,
+            "pointer-events": "none"
+          });
+
+          label.textContent = d.name;
+          svg.appendChild(label);
+        }
+      });
+  });
+
+  // 正解年の基準線
+  const answerX = xPosition(answer);
+
+  svg.appendChild(createSVG("line", {
+    x1: answerX,
+    y1: TOP - 18,
+    x2: answerX,
+    y2: height - 15,
+    stroke: "#ff6262",
+    "stroke-width": 2.5
+  }));
+
+  const answerLabel = createSVG("text", {
+    x: answerX,
+    y: height - 2,
+    fill: "#ff8585",
+    "font-size": 13,
+    "text-anchor": "middle"
+  });
+
+  answerLabel.textContent =
+    "正解年：" + formatYear(answer);
+
+  svg.appendChild(answerLabel);
+
+  // 正解年を画面中央へ移動
+  const centerX = answerX - viewport.clientWidth / 2;
+  viewport.scrollLeft = Math.max(0, centerX);
+}
+
+async function loadCSV() {
+  try {
+    const response = await fetch(CSV_PATH);
+
+    if (!response.ok) {
+      throw new Error("CSVを読み込めません。HTTP " +
+        response.status);
+    }
+
+    const text = await response.text();
+    const rows = parseCSV(text);
+
+    if (rows.length < 2) {
+      throw new Error("CSVにデータがありません。");
+    }
+
+    let header = rows[0];
+
+    // 旧形式CSVの先頭にあるindex列にも対応
+    if (header[0].trim() === "index") {
+      header = header.slice(1);
+      rows.splice(0, 1);
+    }
+
+    dynasties = rows.slice(1).map(row => {
+      if (header.length !== row.length) return null;
+
+      const d = makeObject(header, row);
+
+      d.start_year = normalizeYear(d.start_year);
+      d.end_year = normalizeYear(d.end_year);
+
+      if (
+        d.start_year === null ||
+        d.end_year === null ||
+        !d.name
+      ) return null;
+
+      return d;
+    }).filter(Boolean);
+
+    if (!dynasties.length) {
+      throw new Error("有効な王朝データがありません。");
+    }
+
+    regions = [...new Set(
+      dynasties.map(d => d.region || "未分類")
+    )];
+
+    chartMin = Math.min(
+      ...dynasties.map(d => d.start_year)
+    ) - 50;
+
+    chartMax = Math.max(
+      ...dynasties.map(d => d.end_year)
+    ) + 50;
+
+    draw();
+
+    statusText.textContent =
+      `読み込み成功：${dynasties.length}件 / ` +
+      `地域：${regions.length}区分`;
+
+  } catch (error) {
+    statusText.textContent =
+      "エラー：" + error.message;
+  }
+}
+
+document.getElementById("moveButton")
+  .addEventListener("click", draw);
+
+loadCSV();
+</script>
+
+</body>
+</html>
