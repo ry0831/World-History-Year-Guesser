@@ -383,8 +383,12 @@ function draw() {
 
 async function loadCSV() {
   try {
-    const response = await fetch(CSV_PATH);
-
+    const response = await fetch(
+  CSV_PATH + "?v=" + Date.now(),
+  {
+    cache: "no-store"
+  }
+);
     if (!response.ok) {
       throw new Error("CSVを読み込めません。HTTP " +
         response.status);
